@@ -50,7 +50,6 @@ import com.saurav.pixelmusic.MainCoroutineExtension
 import com.saurav.pixelmusic.data.service.player.DualPlayerEngine
 import com.saurav.pixelmusic.data.telegram.TelegramCacheManager
 import com.saurav.pixelmusic.data.worker.SyncManager
-import com.saurav.pixelmusic.data.worker.YouTubeLibrarySyncManager
 import com.saurav.pixelmusic.utils.AppShortcutManager
 import com.saurav.pixelmusic.utils.MediaItemBuilder
 import com.saurav.pixelmusic.presentation.viewmodel.*
@@ -65,7 +64,6 @@ class PlayerViewModelTest {
     private lateinit var playerViewModel: PlayerViewModel
     private val mockMusicRepository: MusicRepository = mockk()
     private val mockUserPreferencesRepository: UserPreferencesRepository = mockk(relaxed = true)
-    private val mockYoutubeDatastoreRepository: com.saurav.pixelmusic.data.remote.youtube.DatastoreRepository = mockk(relaxed = true)
     private val mockAiPreferencesRepository: AiPreferencesRepository = mockk(relaxed = true)
     private val mockThemePreferencesRepository: ThemePreferencesRepository = mockk(relaxed = true)
     private val mockAlbumArtThemeDao: AlbumArtThemeDao = mockk(relaxed = true)
@@ -102,7 +100,6 @@ class PlayerViewModelTest {
     private val mockThemeStateHolder: ThemeStateHolder = mockk(relaxed = true)
     private val mockMultiSelectionStateHolder: MultiSelectionStateHolder = mockk(relaxed = true)
     private val mockPlaylistSelectionStateHolder: PlaylistSelectionStateHolder = mockk(relaxed = true)
-    private val mockYouTubeLibrarySyncManager: YouTubeLibrarySyncManager = mockk(relaxed = true)
     private lateinit var mockMediaControllerFactory: com.saurav.pixelmusic.data.media.MediaControllerFactory
 
     private val testDispatcher = StandardTestDispatcher()
@@ -165,7 +162,6 @@ class PlayerViewModelTest {
         coEvery { mockAiPreferencesRepository.aiProvider } returns flowOf("GEMINI")
         coEvery { mockAiPreferencesRepository.geminiApiKey } returns flowOf("")
         coEvery { mockAiPreferencesRepository.deepseekApiKey } returns flowOf("")
-        every { mockYoutubeDatastoreRepository.settings } returns flowOf(com.saurav.pixelmusic.data.model.youtube.UmihiSettings())
 
         // Mock StateHolders Flows
         every { mockLibraryStateHolder.allSongs } returns _allSongsFlow
@@ -263,13 +259,10 @@ class PlayerViewModelTest {
             mockContext,
             mockMusicRepository,
             mockUserPreferencesRepository,
-            mockYoutubeDatastoreRepository,
             mockAiPreferencesRepository,
             mockThemePreferencesRepository,
             mockAlbumArtThemeDao,
             mockSyncManager,
-            mockMusicDao,
-            mockYouTubeLibrarySyncManager,
             mockDualPlayerEngine,
             mockAppShortcutManager,
             mockTelegramCacheManagerProvider,
