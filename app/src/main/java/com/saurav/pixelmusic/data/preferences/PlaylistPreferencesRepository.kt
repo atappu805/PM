@@ -3,7 +3,6 @@ package com.saurav.pixelmusic.data.preferences
 import android.content.Context
 import com.saurav.pixelmusic.data.database.LocalPlaylistDao
 import com.saurav.pixelmusic.data.database.MusicDao
-import com.saurav.pixelmusic.data.database.youtube.AppDatabase
 import com.saurav.pixelmusic.data.database.toEntity
 import com.saurav.pixelmusic.data.database.toPlaylist
 import com.saurav.pixelmusic.data.model.Playlist
@@ -102,52 +101,9 @@ class PlaylistPreferencesRepository @Inject constructor(
                     )
                 }
             },
-        AppDatabase.getInstance(context).playlistRepository().observeAll(),
-        AppDatabase.getInstance(context).songRepository().observeDownloadedSongs(),
         _pinnedPlaylistIds
-    ) { localPlaylists, ytPlaylists, downloadedSongs, pinnedIds ->
-        val mappedYtPlaylists = ytPlaylists.map { ytPlaylist ->
-            val pId = ytPlaylist.info.id
-            val defaultCoverImage = ytPlaylist.info.coverPath ?: ytPlaylist.info.coverHref
-            val savedCoverImageUri = coverPrefs.getString("${pId}_coverImageUri", null)
-            val coverColor = if (coverPrefs.contains("${pId}_coverColorArgb")) coverPrefs.getInt("${pId}_coverColorArgb", 0) else null
-            val coverIcon = coverPrefs.getString("${pId}_coverIconName", null)
-            val coverShape = coverPrefs.getString("${pId}_coverShapeType", null)
-            val detail1 = if (coverPrefs.contains("${pId}_coverShapeDetail1")) coverPrefs.getFloat("${pId}_coverShapeDetail1", 0f) else null
-            val detail2 = if (coverPrefs.contains("${pId}_coverShapeDetail2")) coverPrefs.getFloat("${pId}_coverShapeDetail2", 0f) else null
-            val detail3 = if (coverPrefs.contains("${pId}_coverShapeDetail3")) coverPrefs.getFloat("${pId}_coverShapeDetail3", 0f) else null
-            val detail4 = if (coverPrefs.contains("${pId}_coverShapeDetail4")) coverPrefs.getFloat("${pId}_coverShapeDetail4", 0f) else null
-
-            val playlistTitle = if (ytPlaylist.info.id == "_downloaded_") "Downloaded Songs" else ytPlaylist.info.title
-            val playlistSongIds = if (ytPlaylist.info.id == "_downloaded_") {
-                downloadedSongs.filter { it.downloaded }.map { "youtube_${it.youtubeId}" }
-            } else {
-                ytPlaylist.songs.map { "youtube_${it.youtubeId}" }
-            }
-            val (cTime, mTime) = getOrCreatePlaylistTimestamps(pId, ytPlaylist.info.lastSyncTimestamp, playlistTitle, playlistSongIds)
-
-            Playlist(
-                id = pId,
-                name = playlistTitle,
-                songIds = playlistSongIds,
-                createdAt = cTime,
-                lastModified = mTime,
-                isAiGenerated = false,
-                isQueueGenerated = false,
-                coverImageUri = savedCoverImageUri ?: defaultCoverImage,
-                coverColorArgb = coverColor,
-                coverIconName = coverIcon,
-                coverShapeType = coverShape,
-                coverShapeDetail1 = detail1,
-                coverShapeDetail2 = detail2,
-                coverShapeDetail3 = detail3,
-                coverShapeDetail4 = detail4,
-                source = "YOUTUBE"
-            )
-        }
-        val localWithPins = localPlaylists.map { it.copy(isPinned = pinnedIds.contains(it.id)) }
-        val ytWithPins = mappedYtPlaylists.map { it.copy(isPinned = pinnedIds.contains(it.id)) }
-        (localWithPins + ytWithPins).distinctBy { it.id }
+    ) { localPlaylists, pinnedIds ->
+        localPlaylists.map { it.copy(isPinned = pinnedIds.contains(it.id)) }.distinctBy { it.id }
     }
 
     val playlistSongOrderModesFlow: Flow<Map<String, String>> =
@@ -203,11 +159,6 @@ class PlaylistPreferencesRepository @Inject constructor(
             nm?.cancel(com.saurav.pixelmusic.data.ai.AiNotificationManager.LEGACY_COMPLETION_NOTIFICATION_ID)
         }
         localPlaylistDao.deletePlaylistCompletely(playlistId)
-        try {
-            val ytPlaylistRepo = AppDatabase.getInstance(context).playlistRepository()
-            ytPlaylistRepo.deletePlaylistById(playlistId)
-            ytPlaylistRepo.deleteCrossRefsByPlaylistId(playlistId)
-        } catch (_: Exception) {}
         clearPlaylistSongOrderMode(playlistId)
         coverPrefs.edit().apply {
             remove("${playlistId}_coverImageUri")
@@ -223,122 +174,26 @@ class PlaylistPreferencesRepository @Inject constructor(
 
     suspend fun renamePlaylist(playlistId: String, newName: String) {
         ensureMigratedIfNeeded()
-        val ytPlaylist = AppDatabase.getInstance(context).playlistRepository().getPlaylistById(playlistId)
-        if (ytPlaylist != null) {
-            val updatedInfo = ytPlaylist.info.copy(title = newName)
-            AppDatabase.getInstance(context).playlistRepository().insertPlaylist(updatedInfo)
-        } else {
-            val existing = userPlaylistsFlow.first().find { it.id == playlistId } ?: return
-            val updated = existing.copy(
-                name = newName,
-                lastModified = System.currentTimeMillis()
-            )
-            localPlaylistDao.upsertPlaylist(updated.toEntity())
-        }
+        val existing = userPlaylistsFlow.first().find { it.id == playlistId } ?: return
+        val updated = existing.copy(
+            name = newName,
+            lastModified = System.currentTimeMillis()
+        )
+        localPlaylistDao.upsertPlaylist(updated.toEntity())
     }
 
     suspend fun updatePlaylist(playlist: Playlist) {
         ensureMigratedIfNeeded()
-        if (playlist.source == "YOUTUBE") {
-            val playlistRepository = AppDatabase.getInstance(context).playlistRepository()
-            val ytPlaylist = playlistRepository.getPlaylistById(playlist.id)
-            if (ytPlaylist != null) {
-                val updatedInfo = ytPlaylist.info.copy(title = playlist.name)
-                playlistRepository.insertPlaylist(updatedInfo)
-                playlistRepository.deleteCrossRefsByPlaylistId(playlist.id)
-                val refs = playlist.songIds.mapIndexed { index, songIdStr ->
-                    val rawYtId = songIdStr.removePrefix("youtube_")
-                    com.saurav.pixelmusic.data.model.youtube.PlaylistSongCrossRef(playlist.id, rawYtId, index)
-                }
-                playlistRepository.insertCrossRefs(refs)
-            }
-            coverPrefs.edit().apply {
-                putString("${playlist.id}_coverImageUri", playlist.coverImageUri)
-                if (playlist.coverColorArgb != null) putInt("${playlist.id}_coverColorArgb", playlist.coverColorArgb) else remove("${playlist.id}_coverColorArgb")
-                putString("${playlist.id}_coverIconName", playlist.coverIconName)
-                putString("${playlist.id}_coverShapeType", playlist.coverShapeType)
-                if (playlist.coverShapeDetail1 != null) putFloat("${playlist.id}_coverShapeDetail1", playlist.coverShapeDetail1) else remove("${playlist.id}_coverShapeDetail1")
-                if (playlist.coverShapeDetail2 != null) putFloat("${playlist.id}_coverShapeDetail2", playlist.coverShapeDetail2) else remove("${playlist.id}_coverShapeDetail2")
-                if (playlist.coverShapeDetail3 != null) putFloat("${playlist.id}_coverShapeDetail3", playlist.coverShapeDetail3) else remove("${playlist.id}_coverShapeDetail3")
-                if (playlist.coverShapeDetail4 != null) putFloat("${playlist.id}_coverShapeDetail4", playlist.coverShapeDetail4) else remove("${playlist.id}_coverShapeDetail4")
-            }.apply()
-        } else {
-            val updated = playlist.copy(lastModified = System.currentTimeMillis())
-            localPlaylistDao.upsertPlaylist(updated.toEntity())
-            localPlaylistDao.replacePlaylistSongs(updated.id, updated.songIds)
-        }
+        val updated = playlist.copy(lastModified = System.currentTimeMillis())
+        localPlaylistDao.upsertPlaylist(updated.toEntity())
+        localPlaylistDao.replacePlaylistSongs(updated.id, updated.songIds)
     }
 
     suspend fun addSongsToPlaylist(playlistId: String, songIdsToAdd: List<String>) {
         ensureMigratedIfNeeded()
-        val ytPlaylist = AppDatabase.getInstance(context).playlistRepository().getPlaylistById(playlistId)
-        if (ytPlaylist != null) {
-            val songRepository = AppDatabase.getInstance(context).songRepository()
-            val playlistRepository = AppDatabase.getInstance(context).playlistRepository()
-            val songEntities = songIdsToAdd.mapNotNull { songIdStr ->
-                val songIdLong = songIdStr.toLongOrNull()
-                if (songIdLong != null) {
-                    musicDao.getSongByIdOnce(songIdLong)
-                } else if (songIdStr.startsWith("youtube_")) {
-                    val yId = songIdStr.removePrefix("youtube_")
-                    val expectedLongId = -(15_000_000_000_000L + yId.hashCode().toLong().absoluteValue)
-                    musicDao.getSongByIdOnce(expectedLongId)
-                } else {
-                    null
-                }
-            }
-            val ytSongs = songIdsToAdd.map { songIdStr ->
-                val songIdLong = songIdStr.toLongOrNull()
-                val entity = if (songIdLong != null) {
-                    musicDao.getSongByIdOnce(songIdLong)
-                } else if (songIdStr.startsWith("youtube_")) {
-                    val yId = songIdStr.removePrefix("youtube_")
-                    val expectedLongId = -(15_000_000_000_000L + yId.hashCode().toLong().absoluteValue)
-                    musicDao.getSongByIdOnce(expectedLongId)
-                } else {
-                    null
-                }
-                if (entity != null) {
-                    val yId = entity.contentUriString.removePrefix("youtube://")
-                        .takeIf { it != entity.contentUriString }
-                        ?: if (entity.id < 0) {
-                            entity.contentUriString.removePrefix("youtube://")
-                        } else {
-                            entity.id.toString()
-                        }
-                    com.saurav.pixelmusic.data.model.youtube.Song(
-                        youtubeId = yId,
-                        title = entity.title,
-                        artist = entity.artistName,
-                        duration = com.saurav.pixelmusic.utils.formatDuration(entity.duration),
-                        thumbnailHref = entity.albumArtUriString ?: "",
-                        thumbnailPath = if (entity.filePath.isNotBlank()) entity.albumArtUriString else null,
-                        audioFilePath = if (entity.filePath.isNotBlank()) entity.filePath else null
-                    )
-                } else {
-                    val rawYtId = songIdStr.removePrefix("youtube_")
-                    com.saurav.pixelmusic.data.model.youtube.Song(
-                        youtubeId = rawYtId,
-                        title = "Song",
-                        artist = "",
-                        duration = "",
-                        thumbnailHref = "https://i.ytimg.com/vi/$rawYtId/hqdefault.jpg"
-                    )
-                }
-            }
-            if (ytSongs.isNotEmpty()) {
-                songRepository.createAll(ytSongs)
-                val currentSize = ytPlaylist.songs.size
-                val refs = ytSongs.mapIndexed { index, song ->
-                    com.saurav.pixelmusic.data.model.youtube.PlaylistSongCrossRef(playlistId, song.youtubeId, currentSize + index)
-                }
-                playlistRepository.insertCrossRefs(refs)
-            }
-        } else {
-            val existing = userPlaylistsFlow.first().find { it.id == playlistId } ?: return
-            val merged = (existing.songIds + songIdsToAdd).distinct()
-            updatePlaylist(existing.copy(songIds = merged))
-        }
+        val existing = userPlaylistsFlow.first().find { it.id == playlistId } ?: return
+        val merged = (existing.songIds + songIdsToAdd).distinct()
+        updatePlaylist(existing.copy(songIds = merged))
     }
 
     private suspend fun getSongIdVariants(songId: String): Set<String> {
@@ -395,13 +250,6 @@ class PlaylistPreferencesRepository @Inject constructor(
         val variants = getSongIdVariants(songIdToRemove)
         val rawId = variants.find { !it.startsWith("youtube_") && it.toLongOrNull() == null } ?: songIdToRemove.removePrefix("youtube_")
         
-        try {
-            val ytPlaylistRepo = AppDatabase.getInstance(context).playlistRepository()
-            ytPlaylistRepo.deleteCrossRef(playlistId, rawId)
-            ytPlaylistRepo.deleteCrossRef(playlistId, songIdToRemove)
-            ytPlaylistRepo.deleteCrossRef(playlistId, "youtube_$rawId")
-        } catch (_: Exception) {}
-
         val existing = userPlaylistsFlow.first().find { it.id == playlistId }
         if (existing != null) {
             val updatedSongIds = existing.songIds.filterNot { it in variants || it == rawId || it == "youtube_$rawId" }

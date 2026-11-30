@@ -61,8 +61,7 @@ import com.saurav.pixelmusic.utils.toHexString
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
-import com.saurav.pixelmusic.data.remote.youtube.SongRepository as YoutubeSongRepository
-import com.saurav.pixelmusic.data.remote.youtube.ApiResult as YoutubeApiResult
+
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -101,8 +100,7 @@ class MusicRepositoryImpl @Inject constructor(
     private val songRepository: SongRepository,
     private val favoritesDao: FavoritesDao,
     private val artistImageRepository: ArtistImageRepository,
-    private val folderTreeBuilder: FolderTreeBuilder,
-    private val youtubeDatastoreRepository: com.saurav.pixelmusic.data.remote.youtube.DatastoreRepository
+    private val folderTreeBuilder: FolderTreeBuilder
 ) : MusicRepository {
 
     companion object {
@@ -256,33 +254,7 @@ class MusicRepositoryImpl @Inject constructor(
         }.flowOn(Dispatchers.IO)
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    override fun getPaginatedYouTubeOnlyArtists(
-        sortOption: SortOption
-    ): Flow<PagingData<Artist>> {
-        prefetchJob?.cancel()
-        prefetchJob = repositoryScope.launch(Dispatchers.IO) {
-            runCatching {
-                val missing = musicDao.getYouTubeArtistsMissingImage()
-                    .map { it.id to it.name }
-                if (missing.isNotEmpty()) {
-                    artistImageRepository.prefetchArtistImages(missing)
-                }
-            }
-        }
-        return flowOf(
-            Pager(
-                config = defaultLibraryPagingConfig,
-                pagingSourceFactory = {
-                    musicDao.getYouTubeOnlyArtistsPaginated(
-                        sortOrder = sortOption.storageKey
-                    )
-                }
-            ).flow
-        ).flatMapLatest { it }
-            .map { pagingData -> pagingData.map { entity -> entity.toArtist() } }
-            .flowOn(Dispatchers.IO)
-    }
+
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getPaginatedFavoriteSongs(sortOption: SortOption, storageFilter: StorageFilter): Flow<PagingData<Song>> {
@@ -335,11 +307,7 @@ class MusicRepositoryImpl @Inject constructor(
         musicDao.getSongsByArtistName(artistName, limit).map { it.toSong() }
     }
 
-    override fun getQuickPicks(limit: Int): Flow<List<Song>> {
-        return musicDao.quickPicks(limit).map { entities ->
-            entities.map { it.toSong() }
-        }.distinctUntilChanged().flowOn(Dispatchers.IO)
-    }
+
 
     override fun getForgottenFavorites(thirtyDaysAgo: Long): Flow<List<Song>> {
         return musicDao.forgottenFavorites(thirtyDaysAgo).map { entities ->
@@ -567,45 +535,7 @@ class MusicRepositoryImpl @Inject constructor(
 
     // --- Métodos de Búsqueda ---
 
-    private fun getYoutubeSearchFlow(query: String): Flow<List<Song>> = flow {
-        if (query.isBlank()) {
-            emit(emptyList())
-            return@flow
-        }
-        try {
-            val youtubeSongRepository = YoutubeSongRepository()
-            youtubeSongRepository.search(query).collect { apiResult ->
-                when (apiResult) {
-                    is YoutubeApiResult.Success -> {
-                        val mappedSongs = apiResult.data.map { ytSong ->
-                            val durationMs = parseYoutubeDuration(ytSong.duration)
-                            Song(
-                                id = "youtube_${ytSong.youtubeId}",
-                                title = ytSong.title,
-                                artist = ytSong.artist,
-                                artistId = -2L,
-                                artists = emptyList(),
-                                album = "YouTube",
-                                albumId = -2L,
-                                path = ytSong.audioFilePath ?: "",
-                                contentUriString = ytSong.audioFilePath ?: "",
-                                albumArtUriString = ytSong.thumbnailPath ?: ytSong.thumbnailHref,
-                                duration = durationMs,
-                                mimeType = "audio/opus",
-                                bitrate = null,
-                                sampleRate = null,
-                                youtubeId = ytSong.youtubeId
-                            )
-                        }
-                        emit(mappedSongs)
-                    }
-                    else -> {}
-                }
-            }
-        } catch (e: Exception) {
-            emit(emptyList())
-        }
-    }
+
 
     private fun parseYoutubeDuration(durationStr: String?): Long {
         if (durationStr.isNullOrBlank()) return 0L
@@ -1173,46 +1103,6 @@ class MusicRepositoryImpl @Inject constructor(
         }
 
         if (isFavorite) {
-            if (youtubeId != null) {
-                val exists = musicDao.getSongsByIdsListSimple(listOf(id)).isNotEmpty()
-                if (!exists) {
-                    val ytDb = com.saurav.pixelmusic.data.database.youtube.AppDatabase.getInstance(context)
-                    val ytSong = ytDb.songRepository().getSong(youtubeId)
-                    if (ytSong != null) {
-                        insertYoutubeSongSkeleton(
-                            youtubeId = youtubeId,
-                            title = ytSong.title,
-                            artist = ytSong.artist,
-                            thumbnailUrl = ytSong.thumbnailPath ?: ytSong.thumbnailHref,
-                            duration = parseDurationStringToMillis(ytSong.duration),
-                            genre = ytSong.genre ?: "YouTube Music"
-                        )
-                    } else {
-                        try {
-                            val networkSong = com.saurav.pixelmusic.data.remote.youtube.SongDataSource().getSongInfo(youtubeId)
-                            insertYoutubeSongSkeleton(
-                                youtubeId = youtubeId,
-                                title = networkSong.title,
-                                artist = networkSong.artist,
-                                thumbnailUrl = networkSong.thumbnailPath ?: networkSong.thumbnailHref,
-                                duration = parseDurationStringToMillis(networkSong.duration),
-                                genre = networkSong.genre ?: "YouTube Music"
-                            )
-                        } catch (e: Exception) {
-                            Timber.e(e, "Failed to fetch online metadata for liked song $youtubeId")
-                            insertYoutubeSongSkeleton(
-                                youtubeId = youtubeId,
-                                title = "YouTube Video",
-                                artist = "Unknown Artist",
-                                thumbnailUrl = null,
-                                duration = 0L,
-                                genre = "YouTube Music"
-                            )
-                        }
-                    }
-                }
-            }
-
             favoritesDao.setFavorite(
                 com.saurav.pixelmusic.data.database.FavoritesEntity(
                     songId = id,
@@ -1221,21 +1111,6 @@ class MusicRepositoryImpl @Inject constructor(
             )
         } else {
             favoritesDao.removeFavorite(id)
-        }
-
-        if (youtubeId != null) {
-            repositoryScope.launch(Dispatchers.IO) {
-                try {
-                    saurav.shru.pixelmusic.innertube.YouTube.likeVideo(youtubeId, isFavorite)
-                } catch (e: Exception) {
-                    Timber.tag("MusicRepository").e(e, "Failed to sync remote favorite to YouTube for $youtubeId")
-                }
-            }
-        }
-
-        val songEntity = musicDao.getSongsByIdsListSimple(listOf(id)).firstOrNull()
-        if (songEntity != null) {
-            handleDownloadOnLike(songEntity.toSong(), isFavorite)
         }
     }
 
@@ -1281,22 +1156,7 @@ class MusicRepositoryImpl @Inject constructor(
             favoritesDao.removeFavorite(id)
         }
 
-        if (youtubeId != null) {
-            val syncCall = suspend {
-                try {
-                    saurav.shru.pixelmusic.innertube.YouTube.likeVideo(youtubeId, isFavorite)
-                } catch (e: Exception) {
-                    Timber.tag("MusicRepository").e(e, "Failed to sync remote favorite to YouTube for $youtubeId")
-                }
-            }
-            if (awaitRemoteSync) {
-                syncCall()
-            } else {
-                repositoryScope.launch(Dispatchers.IO) {
-                    syncCall()
-                }
-            }
-        }
+
 
         handleDownloadOnLike(song, isFavorite)
     }
@@ -1545,114 +1405,5 @@ class MusicRepositoryImpl @Inject constructor(
             musicDao.getSongIdByContentUri(contentUri)
         }
 
-    override suspend fun insertYoutubeSongs(songs: List<Song>): Unit = withContext(Dispatchers.IO) {
-        val ytSongs = mutableListOf<com.saurav.pixelmusic.data.model.youtube.Song>()
-        songs.forEach { song ->
-            val youtubeId = song.youtubeId 
-                ?: if (song.id.startsWith("youtube_")) song.id.substringAfter("youtube_")
-                   else if (song.contentUriString.startsWith("youtube://")) song.contentUriString.substringAfter("youtube://")
-                   else null
-            if (youtubeId != null) {
-                val songId = toUnifiedYoutubeSongId(youtubeId)
-                // Always upsert — don't skip if exists, so stale metadata (title/thumbnail/duration)
-                // gets refreshed when the playlist is re-synced
-                insertYoutubeSongSkeleton(
-                    youtubeId = youtubeId,
-                    title = song.title,
-                    artist = song.artist,
-                    thumbnailUrl = song.albumArtUriString,
-                    duration = song.duration,
-                    genre = song.genre ?: "YouTube Music",
-                    album = song.album,
-                    albumBrowseId = song.albumBrowseId,
-                    artistRefs = song.artists,
-                    trackNumber = song.trackNumber,
-                    year = song.year
-                )
-                ytSongs.add(
-                    com.saurav.pixelmusic.data.model.youtube.Song(
-                        youtubeId = youtubeId,
-                        title = song.title,
-                        artist = song.artist,
-                        duration = com.saurav.pixelmusic.utils.formatDuration(song.duration),
-                        thumbnailHref = song.albumArtUriString ?: "",
-                        thumbnailPath = null,
-                        audioFilePath = null
-                    )
-                )
-            }
-        }
-        if (ytSongs.isNotEmpty()) {
-            try {
-                val songRepo = com.saurav.pixelmusic.data.database.youtube.AppDatabase.getInstance(context).songRepository()
-                val allYtIds = ytSongs.map { it.youtubeId }
-                val existingYtIds = songRepo.getExistingSongIds(allYtIds).toSet()
-                val newYtSongs = ytSongs.filter { it.youtubeId !in existingYtIds }
-                if (newYtSongs.isNotEmpty()) {
-                    songRepo.createAll(newYtSongs)
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to insert songs into YouTube DB")
-            }
-        }
-    }
 
-private fun handleDownloadOnLike(song: Song, isFavorite: Boolean) {
-        repositoryScope.launch(Dispatchers.IO) {
-            try {
-                val isDownloadOnLikeEnabled = userPreferencesRepository.cacheLikedSongsOfflineFlow.first()
-                val isYoutubeSong = song.id.startsWith("youtube_") || song.youtubeId != null || song.contentUriString.startsWith("youtube://")
-                
-                if (isYoutubeSong && isDownloadOnLikeEnabled) {
-                    val musicDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC)
-                    val pixelMusicDir = java.io.File(musicDir, "PixelMusic")
-                    
-                    val cleanTitle = song.title.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-                    val cleanArtist = song.displayArtist.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-                    val targetFile = java.io.File(pixelMusicDir, "$cleanTitle - $cleanArtist.m4a")
-
-                    if (isFavorite) {
-                        if (!targetFile.exists()) {
-                            val lyricsText = if (!song.lyrics.isNullOrBlank()) {
-                                val parsed = com.saurav.pixelmusic.utils.LyricsUtils.parseLyrics(song.lyrics)
-                                if (!parsed.synced.isNullOrEmpty()) {
-                                    parsed.synced.joinToString("\n") { it.line }
-                                } else {
-                                    parsed.plain?.joinToString("\n")
-                                }
-                            } else null
-
-                            com.saurav.pixelmusic.utils.SongDownloader.downloadAndTagSong(
-                                context = context,
-                                song = song,
-                                lyricsText = lyricsText
-                            )
-                        }
-                    } else {
-                        if (targetFile.exists() && targetFile.canWrite()) {
-                            targetFile.delete()
-                            
-                            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-                            val deleteNotification = androidx.core.app.NotificationCompat.Builder(context, "pixelmusic_song_download_channel")
-                                .setSmallIcon(android.R.drawable.ic_menu_delete) // Or your preferred icon
-                                .setContentTitle("Removed from device: ${song.title}")
-                                .setAutoCancel(true)
-                                .build()
-                            notificationManager.notify(song.id.hashCode() + 1, deleteNotification)
-                            
-                            withContext(Dispatchers.Main) {
-                                com.saurav.pixelmusic.presentation.components.PixelToast.makeText(
-                                    context, 
-                                    "Removed downloaded song from storage", 
-                                    android.widget.Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "Error handling download on like")
-            }
-        }
-}
 }

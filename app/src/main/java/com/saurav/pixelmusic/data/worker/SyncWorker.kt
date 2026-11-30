@@ -20,11 +20,7 @@ import androidx.work.workDataOf
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.WorkManager
-import com.saurav.pixelmusic.data.remote.youtube.YoutubePlaylistDataSource
-import com.saurav.pixelmusic.data.remote.youtube.YoutubeRequestHelper
-import saurav.shru.pixelmusic.innertube.YouTube
-import com.saurav.pixelmusic.data.model.youtube.Playlist
-import com.saurav.pixelmusic.data.model.youtube.PlaylistInfo
+
 import com.saurav.pixelmusic.data.database.AlbumEntity
 import com.saurav.pixelmusic.data.database.ArtistEntity
 import com.saurav.pixelmusic.data.database.MusicDao
@@ -83,7 +79,6 @@ constructor(
         private val userPreferencesRepository: UserPreferencesRepository,
         private val lyricsRepository: LyricsRepository,
         private val playlistPreferencesRepository: PlaylistPreferencesRepository,
-        private val youtubeDatastoreRepository: com.saurav.pixelmusic.data.remote.youtube.DatastoreRepository,
         private val favoritesDao: FavoritesDao
 ) : CoroutineWorker(appContext, workerParams) {
 
@@ -381,26 +376,7 @@ constructor(
                     val allSongIds = musicDao.getAllSongIds().toSet()
                     AlbumArtCacheManager.cleanOrphanedCacheFiles(applicationContext, allSongIds)
 
-                    // Sync cloud songs into the unified songs table.
-                    // OPT #7: Guard each source to avoid opening Room transactions when
-                    // the user hasn't configured that cloud provider.
-                    val isYoutubeConnected = youtubeDatastoreRepository.cookies.first().toRawCookie().isNotEmpty()
-                    
-                    val needsActiveCloudSync = isYoutubeConnected
 
-                    if (needsActiveCloudSync) {
-                        setProgress(
-                            workDataOf(
-                                PROGRESS_PHASE to SyncProgress.SyncPhase.SYNCING_CLOUD.ordinal
-                            )
-                        )
-                    }
-
-                    if (isYoutubeConnected) {
-                        syncYoutubeData()
-                    } else {
-                        Log.d(TAG, "Skipping YouTube sync — not logged in.")
-                    }
 
                     // Recalculate total
                     val finalTotalSongs = musicDao.getSongCount().first()

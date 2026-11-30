@@ -4,14 +4,11 @@ package com.saurav.pixelmusic.data.ai
 import com.saurav.pixelmusic.data.DailyMixManager
 import com.saurav.pixelmusic.data.model.Song
 import com.saurav.pixelmusic.data.preferences.AiPreferencesRepository
-import com.saurav.pixelmusic.data.remote.youtube.toNativeSong
 import com.saurav.pixelmusic.data.repository.MusicRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import org.json.JSONArray
 import org.json.JSONObject
-import saurav.shru.pixelmusic.innertube.YouTube
-import saurav.shru.pixelmusic.innertube.models.SongItem
 import timber.log.Timber
 import javax.inject.Inject
 import kotlin.math.max
@@ -123,13 +120,7 @@ class AiPlaylistGenerator @Inject constructor(
                         }
                     }
                     is TrackSelectionItem.Online -> {
-                        val resolvedSong = resolveOnlineTrack(trackItem.query)
-                        if (resolvedSong != null) {
-                            val key = "${resolvedSong.displayArtist.trim().lowercase()} - ${resolvedSong.title.trim().lowercase()}"
-                            if (seenSongKeys.add(key)) {
-                                generatedPlaylist.add(resolvedSong)
-                            }
-                        }
+                        // Online track resolution removed in local-only mode
                     }
                 }
             }
@@ -154,28 +145,7 @@ class AiPlaylistGenerator @Inject constructor(
         }
     }
 
-    private suspend fun resolveOnlineTrack(query: String): Song? {
-        val trimmed = query.trim()
-        if (trimmed.isBlank()) return null
-        return try {
-            val searchResult = YouTube.search(
-                query = trimmed,
-                filter = YouTube.SearchFilter.FILTER_SONG
-            ).getOrNull()
 
-            val songItem = searchResult?.items?.filterIsInstance<SongItem>()?.firstOrNull()
-            if (songItem != null) {
-                val nativeSong = songItem.toNativeSong()
-                musicRepository.insertYoutubeSongs(listOf(nativeSong))
-                nativeSong
-            } else {
-                null
-            }
-        } catch (e: Exception) {
-            Timber.tag("AiPlaylist").w(e, "Failed to resolve online track for query: $trimmed")
-            null
-        }
-    }
 
     /**
      * Builds a user-friendly error message from the exception chain.

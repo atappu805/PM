@@ -43,14 +43,7 @@ interface MusicRepository {
         storageFilter: com.saurav.pixelmusic.data.model.StorageFilter = com.saurav.pixelmusic.data.model.StorageFilter.ALL
     ): Flow<PagingData<Artist>>
 
-    /**
-     * Returns paginated artists for the Library Artists tab, filtered to only
-     * YouTube Music artists (negative IDs). Excludes local MediaStore artists that
-     * may have unsplit combined artist strings.
-     */
-    fun getPaginatedYouTubeOnlyArtists(
-        sortOption: com.saurav.pixelmusic.data.model.SortOption
-    ): Flow<PagingData<Artist>>
+
 
     /**
      * Returns paginated favorite songs for efficient display.
@@ -107,7 +100,7 @@ interface MusicRepository {
     suspend fun getSongsByGenre(genre: String, excludeId: Long = 0, limit: Int = 10): List<Song>
     suspend fun getSongsByArtistName(artistName: String, limit: Int = 5): List<Song>
 
-    fun getQuickPicks(limit: Int = 20): Flow<List<Song>>
+
     fun getForgottenFavorites(thirtyDaysAgo: Long): Flow<List<Song>>
     suspend fun getLastPlayedSong(): Song?
     suspend fun getRelatedSongs(songId: Long, limit: Int = 10): List<Song>
@@ -381,8 +374,5 @@ interface MusicRepository {
      */
     suspend fun getSongIdByContentUri(contentUri: String): Long?
 
-    /**
-     * Inserts/caches a list of YouTube songs in the local database.
-     */
-    suspend fun insertYoutubeSongs(songs: List<Song>)
+
 }
