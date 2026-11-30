@@ -83,10 +83,8 @@ object InAppUpdater {
         .retryOnConnectionFailure(true)
         .build()
 
-    // Update middleman (Cloudflare Worker): the app never talks to GitHub
-    // directly, so a decompiled APK reveals no repo and no token.
-    // Test builds get "?channel=test" appended by the Test.yaml workflow.
-    private const val UPDATE_CHECK_URL = "https://pixelmusic-updater.atappu805.workers.dev/updater/check"
+    // Point directly to GitHub Releases API for atappu805/PM
+    private const val UPDATE_CHECK_URL = "https://api.github.com/repos/atappu805/PM/releases/latest"
 
     /**
      * Parses release JSON directly via org.json so R8 Full Mode / ProGuard
@@ -214,13 +212,7 @@ object InAppUpdater {
         forceRefresh: Boolean = false
     ): UpdateState = withContext(Dispatchers.IO) {
         try {
-            val baseUrl = if (UPDATE_CHECK_URL.contains("?")) {
-                UPDATE_CHECK_URL
-            } else if (currentVersion.contains("test-build", ignoreCase = true)) {
-                "$UPDATE_CHECK_URL?channel=test"
-            } else {
-                UPDATE_CHECK_URL
-            }
+            val baseUrl = UPDATE_CHECK_URL
             val targetUrl = if (forceRefresh) {
                 val sep = if (baseUrl.contains("?")) "&" else "?"
                 "$baseUrl${sep}_t=${System.currentTimeMillis()}"

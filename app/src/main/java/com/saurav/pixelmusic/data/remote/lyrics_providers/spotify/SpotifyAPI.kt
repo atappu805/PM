@@ -6,17 +6,17 @@ import com.google.gson.annotations.SerializedName
 import com.saurav.pixelmusic.data.remote.lyrics_providers.model.SongInfo
 import com.saurav.pixelmusic.data.remote.lyrics_providers.util.EmptyQueryException
 import com.saurav.pixelmusic.data.remote.lyrics_providers.util.NoTrackFoundException
-import dev.turingcomplete.kotlinonetimepassword.HmacAlgorithm
-import dev.turingcomplete.kotlinonetimepassword.TimeBasedOneTimePasswordConfig
-import dev.turingcomplete.kotlinonetimepassword.TimeBasedOneTimePasswordGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.URLEncoder
+import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
-import java.util.concurrent.TimeUnit
+import java.util.Locale
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 
 // --- Spotify Data Models ---
 data class ServerTimeResponse(val serverTime: Long)
@@ -46,7 +46,6 @@ class SpotifyAPI(
 
     private var totpSecret: ByteArray? = null
     private var totpVer: Int = 0
-    private var totpGenerator: TimeBasedOneTimePasswordGenerator? = null
 
     private val reqHeaders = mapOf(
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/127.0.0.0",
@@ -58,17 +57,27 @@ class SpotifyAPI(
     private var tokenTime: Long = 0
 
     private suspend fun initializeTOTP() {
-        if (totpGenerator != null) return
+        if (totpSecret != null) return
         SpotifySecrets.refresh(client)
         val lastSecretData = SpotifySecrets.current().last()
         totpSecret = toSecret(lastSecretData.secret)
         totpVer = lastSecretData.version
-
-        totpGenerator = TimeBasedOneTimePasswordGenerator(
-            totpSecret!!,
-            TimeBasedOneTimePasswordConfig(30L, TimeUnit.SECONDS, 6, HmacAlgorithm.SHA1)
-        )
         Log.d("SpotifyAPI", "TOTP initialized with version: $totpVer")
+    }
+
+    private fun generateTotp(secret: ByteArray, timestampMs: Long): String {
+        val counter = (timestampMs / 1000L) / 30L
+        val data = ByteBuffer.allocate(8).putLong(counter).array()
+        val mac = Mac.getInstance("HmacSHA1")
+        mac.init(SecretKeySpec(secret, "HmacSHA1"))
+        val hash = mac.doFinal(data)
+        val offset = hash[hash.size - 1].toInt() and 0x0F
+        val binary = ((hash[offset].toInt() and 0x7F) shl 24) or
+            ((hash[offset + 1].toInt() and 0xFF) shl 16) or
+            ((hash[offset + 2].toInt() and 0xFF) shl 8) or
+            (hash[offset + 3].toInt() and 0xFF)
+        val otp = binary % 1_000_000
+        return String.format(Locale.US, "%06d", otp)
     }
 
     private fun toSecret(data: List<Int>): ByteArray {
@@ -88,9 +97,9 @@ class SpotifyAPI(
     }
 
     private suspend fun getTsAndTOTP(): Pair<Long, String> {
-        if (totpGenerator == null) initializeTOTP()
+        if (totpSecret == null) initializeTOTP()
         val serverTime = getServerTime()
-        return Pair(serverTime, totpGenerator!!.generate(serverTime))
+        return Pair(serverTime, generateTotp(totpSecret!!, serverTime))
     }
 
     suspend fun refreshToken(force: Boolean = false) = withContext(Dispatchers.IO) {

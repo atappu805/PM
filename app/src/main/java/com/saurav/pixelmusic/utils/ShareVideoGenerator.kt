@@ -182,7 +182,7 @@ object ShareVideoGenerator {
         val tempPartFile = File(destination.parentFile, "${destination.name}.part")
         if (tempPartFile.exists()) tempPartFile.delete()
 
-        val headers = buildRequestHeaders(url, customHeaders)
+        val headers = customHeaders
         val hasQueryRange = url.contains("&range=") || url.contains("?range=")
 
         // Try chunked range download first (unless the URL already embeds a query range parameter)

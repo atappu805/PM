@@ -103,7 +103,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.saurav.pixelmusic"
+        applicationId = "com.saurav.pm.local"
         minSdk = 29
         targetSdk = 37
         // Frozen at 33 (matches live v4.4.8) for GitHub-only distribution so users can upgrade or downgrade in-place without uninstalling

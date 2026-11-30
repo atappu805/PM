@@ -1510,36 +1510,8 @@ class MainActivity : ComponentActivity() {
                     MusicRecognitionOverlay(
                         isExternalWindow = false,
                         onDismiss = { showRecognitionDialog = false },
-                        onPlayMusic = { recognizedResult ->
+                        onPlayMusic = { _ ->
                             showRecognitionDialog = false
-                            scope.launch {
-                                val songToPlay = withContext(Dispatchers.IO) {
-                                    val query = "${recognizedResult.title} ${recognizedResult.artist}"
-                                    val searchResult = YouTube.search(
-                                        query,
-                                        YouTube.SearchFilter.FILTER_SONG
-                                    ).getOrNull()
-
-                                    val topResult = searchResult?.items
-                                        ?.firstOrNull { it is SongItem } as? SongItem
-
-                                    val nativeSong = topResult?.toNativeSong()
-                                    nativeSong?.copy(
-                                        albumArtUriString = recognizedResult.coverArtHqUrl
-                                            ?: recognizedResult.coverArtUrl
-                                            ?: nativeSong.albumArtUriString
-                                    )
-                                }
-
-                                if (songToPlay != null) {
-                                    playerViewModel.playWithArchiveTuneQueueBuilder(
-                                        song = songToPlay,
-                                        queueName = "Recognized Music"
-                                    )
-                                } else {
-                                    playerViewModel.sendToast("Could not find this track on YouTube Music.")
-                                }
-                            }
                         }
                     )
                 }

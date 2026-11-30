@@ -75,7 +75,5 @@ jobs:
           prerelease: false
           make_latest: true
           body: |
-            Signed release APK for `com.saurav.pixelmusic` (v${{ env.VERSION_NAME }}, code ${{ env.VERSION_CODE }}).
+            Signed release APK for `com.saurav.pm.local` (v${{ env.VERSION_NAME }}, code ${{ env.VERSION_CODE }}).
           files: dist-apk/*.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
