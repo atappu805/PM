@@ -40,11 +40,18 @@ jobs:
           echo "keyAlias=${{ secrets.KEY_ALIAS }}" >> keystore.properties
           echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> keystore.properties
 
-      - name: Read Version Info
+      - name: Bump & Read Version Info
         run: |
           VERSION_CODE=$(grep "^APP_VERSION_CODE=" gradle.properties | cut -d'=' -f2 | tr -d '\r' | tr -d ' ')
-          VERSION_NAME=$(grep "^APP_VERSION_NAME=" gradle.properties | cut -d'=' -f2 | tr -d '\r' | tr -d ' ')
-          echo "Building signed APK for v${VERSION_NAME} (${VERSION_CODE})"
+          CURRENT_VERSION=$(grep "^APP_VERSION_NAME=" gradle.properties | cut -d'=' -f2 | tr -d '\r' | tr -d ' ')
+          MAJOR=$(echo "$CURRENT_VERSION" | cut -d'.' -f1)
+          MINOR=$(echo "$CURRENT_VERSION" | cut -d'.' -f2)
+          MAJOR=${MAJOR:-1}
+          MINOR=${MINOR:-0}
+          NEXT_MINOR=$((MINOR + 1))
+          VERSION_NAME="${MAJOR}.${NEXT_MINOR}"
+          sed -i "s/^APP_VERSION_NAME=.*/APP_VERSION_NAME=${VERSION_NAME}/" gradle.properties
+          echo "Bumped version ${CURRENT_VERSION} -> v${VERSION_NAME} (${VERSION_CODE})"
           echo "VERSION_CODE=${VERSION_CODE}" >> $GITHUB_ENV
           echo "VERSION_NAME=${VERSION_NAME}" >> $GITHUB_ENV
 
@@ -77,3 +84,16 @@ jobs:
           body: |
             Signed release APK for `com.saurav.pm.local` (v${{ env.VERSION_NAME }}, code ${{ env.VERSION_CODE }}).
           files: dist-apk/*.apk
+
+      - name: Commit Version Bump
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -- gradle.properties
+          sed -i "s/^APP_VERSION_NAME=.*/APP_VERSION_NAME=${{ env.VERSION_NAME }}/" gradle.properties
+          git add gradle.properties
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: bump version to v${{ env.VERSION_NAME }} [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          fi

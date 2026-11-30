@@ -61,8 +61,8 @@ class UserProfileDigestGenerator @Inject constructor(
             sb.append("HEAVY_ROTATION: ${heavyRotation.joinToString("; ")}\n")
         }
         val recentlyPlayedTitles = recentHistory.take(8).mapNotNull { entry ->
-            val t = entry.title.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            val a = entry.artist.takeIf { it.isNotBlank() } ?: "Unknown"
+            val t = entry.title?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val a = entry.artist?.takeIf { it.isNotBlank() } ?: "Unknown"
             "$t by $a".take(35)
         }.distinct()
         if (recentlyPlayedTitles.isNotEmpty()) {
