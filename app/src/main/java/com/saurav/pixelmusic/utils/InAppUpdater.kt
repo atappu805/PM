@@ -107,7 +107,7 @@ object InAppUpdater {
         if (assetsArray != null) {
             for (i in 0 until assetsArray.length()) {
                 val obj = assetsArray.optJSONObject(i) ?: continue
-                val assetUrl = obj.firstNonBlankString("download_url", "browser_download_url", "url")
+                val assetUrl = obj.firstNonBlankString("browser_download_url", "download_url")
                 val assetName = obj.firstNonBlankString("name")
                 val assetSize = if (obj.has("size") && !obj.isNull("size")) obj.optLong("size", -1L).takeIf { it > 0L } else null
                 assetsList.add(
@@ -125,7 +125,7 @@ object InAppUpdater {
             tagName = json.firstNonBlankString("tag_name", "version", "versionName", "tagName", "tag"),
             assets = assetsList,
             body = json.firstNonBlankString("body", "changelog", "description", "notes"),
-            downloadUrl = json.firstNonBlankString("download_url", "browser_download_url", "url"),
+            downloadUrl = json.firstNonBlankString("browser_download_url", "download_url"),
             previousRelease = previousObj?.let { parseGithubRelease(it) }
         )
     }
@@ -172,6 +172,18 @@ object InAppUpdater {
         return "PixelMusic-$arch-$cleanVer.apk"
     }
 
+    private fun extractVersionParts(raw: String): List<Int> {
+        val normalized = raw.trim().removePrefix("v").removePrefix("V")
+        // Strip build suffixes such as "-b3" or "+build" before extracting numeric parts
+        val core = normalized
+            .substringBefore("-")
+            .substringBefore("+")
+            .replace(Regex("[^0-9.]"), "")
+            .trim('.')
+        if (core.isBlank()) return emptyList()
+        return core.split('.').mapNotNull { it.toIntOrNull() }
+    }
+
     fun isNewerVersion(latest: String?, current: String?): Boolean {
         if (latest.isNullOrBlank() || current.isNullOrBlank()) return false
 
@@ -188,14 +200,10 @@ object InAppUpdater {
             return false
         }
 
-        val cleanL = latest.replace(Regex("[^0-9.]"), "").trim('.')
-        val cleanC = current.replace(Regex("[^0-9.]"), "").trim('.')
+        val partsL = extractVersionParts(latest)
+        val partsC = extractVersionParts(current)
 
-        if (cleanL.isBlank() || cleanC.isBlank()) return false
-        if (cleanL == cleanC) return false
-
-        val partsL = cleanL.split('.').mapNotNull { it.toIntOrNull() }
-        val partsC = cleanC.split('.').mapNotNull { it.toIntOrNull() }
+        if (partsL.isEmpty() || partsC.isEmpty()) return false
 
         val maxLen = maxOf(partsL.size, partsC.size)
         for (i in 0 until maxLen) {
@@ -225,9 +233,20 @@ object InAppUpdater {
                 .cacheControl(okhttp3.CacheControl.FORCE_NETWORK)
                 .header("Cache-Control", "no-cache")
                 .header("User-Agent", "PixelMusic/$currentVersion (Android)")
-                .header("Accept", "application/json")
+                .header("Accept", "application/vnd.github+json")
+                .header("X-GitHub-Api-Version", "2022-11-28")
                 .build()
             client.newCall(request).execute().use { response ->
+                if (response.code == 404) {
+                    Log.i(TAG, "No GitHub releases published yet for $targetUrl")
+                    val upToDate = UpdateState.UpToDate(versionName = currentVersion)
+                    latestUpdateState.value = upToDate
+                    return@withContext upToDate
+                }
+                if (response.code == 403 || response.code == 429) {
+                    Log.w(TAG, "GitHub API rate limit hit: HTTP ${response.code}")
+                    return@withContext UpdateState.Error("GitHub rate limit reached. Please try again later.")
+                }
                 if (!response.isSuccessful) {
                     Log.w(TAG, "Update check failed: HTTP ${response.code} for $targetUrl")
                     return@withContext UpdateState.Error("Update server returned HTTP ${response.code}")
@@ -664,7 +683,13 @@ object InAppUpdater {
 
     fun resumeDownload(context: Context) {
         if (currentDownloadUrl != null && currentVersionName != null) {
-            startOrResumeDownload(context, currentDownloadUrl!!, currentVersionName!!)
+            startOrResumeDownload(
+                context = context,
+                url = currentDownloadUrl!!,
+                versionName = currentVersionName!!,
+                apkName = currentApkDisplayName,
+                changelog = currentChangelog
+            )
         }
     }
 

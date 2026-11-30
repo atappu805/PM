@@ -440,7 +440,7 @@ private fun AboutHeroCard(
             onMigrateClick = {
                 val intent = Intent(
                     Intent.ACTION_VIEW,
-                    Uri.parse("https://github.com/Saurav-02/PixelMusic/releases/latest")
+                    Uri.parse("https://github.com/atappu805/PM/releases/latest")
                 ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
                 try { context.startActivity(intent) } catch (_: ActivityNotFoundException) {}
             }
@@ -1005,16 +1005,16 @@ private fun SocialLinksRow() {
                 usePrimaryTint = true
             ),
             AboutLinkItem(
-                title = "PixelMusic Website",
-                subtitle = "pixelmusic.pages.dev",
-                url = "https://pixelmusic.pages.dev",
+                title = "GitHub Releases",
+                subtitle = "atappu805/PM",
+                url = "https://github.com/atappu805/PM/releases",
                 iconRes = R.drawable.rounded_public_24,
                 usePrimaryTint = false
             ),
             AboutLinkItem(
                 title = "GitHub",
-                subtitle = "saurav-02/PixelMusic",
-                url = "https://github.com/Saurav-02/PixelMusic",
+                subtitle = "atappu805/PM",
+                url = "https://github.com/atappu805/PM",
                 iconRes = R.drawable.github,
                 usePrimaryTint = false
             )

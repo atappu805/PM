@@ -1479,7 +1479,7 @@ class MainActivity : ComponentActivity() {
                                 onMigrateClick = {
                                     val migrateIntent = Intent(
                                         Intent.ACTION_VIEW,
-                                        android.net.Uri.parse("https://github.com/Saurav-02/PixelMusic/releases/latest")
+                                        android.net.Uri.parse("https://github.com/atappu805/PM/releases/latest")
                                     ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
                                     try { startActivity(migrateIntent) } catch (_: ActivityNotFoundException) {}
                                 }

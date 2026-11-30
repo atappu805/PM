@@ -423,7 +423,7 @@ fun HomeScreen(
                     sheetApkSizeBytes = cached.apkSizeBytes
                 }
                 is com.saurav.pixelmusic.utils.UpdateState.UpToDate -> {
-                    isUpdateAvailableState = true
+                    isUpdateAvailableState = com.saurav.pixelmusic.utils.InAppUpdater.downloadState.value !is com.saurav.pixelmusic.utils.InAppUpdater.GlobalDownloadState.Idle
                     sheetVersionName = cached.versionName ?: com.saurav.pixelmusic.utils.InAppUpdater.getResolvedVersionName() ?: currentAppVersion
                     sheetChangelog = cached.changelog ?: com.saurav.pixelmusic.utils.InAppUpdater.getResolvedChangelog()
                     sheetDownloadUrl = cached.downloadUrl ?: com.saurav.pixelmusic.utils.InAppUpdater.getResolvedDownloadUrl()
@@ -980,7 +980,7 @@ fun HomeScreen(
             onMigrateClick = {
                 val intent = Intent(
                     Intent.ACTION_VIEW,
-                    android.net.Uri.parse("https://github.com/Saurav-02/PixelMusic/releases/latest")
+                    android.net.Uri.parse("https://github.com/atappu805/PM/releases/latest")
                 ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
                 try { context.startActivity(intent) } catch (e: android.content.ActivityNotFoundException) {}
             },

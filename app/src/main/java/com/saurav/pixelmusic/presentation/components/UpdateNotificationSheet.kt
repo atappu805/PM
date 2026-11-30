@@ -667,13 +667,13 @@ fun UpdateNotificationSheet(
                                 .clip(pillShape)
                                 .clickable {
                                     try {
-                                        uriHandler.openUri("https://pixelmusic.pages.dev")
+                                        uriHandler.openUri("https://github.com/atappu805/PM/releases/latest")
                                     } catch (_: Exception) {}
                                 }
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
-                                    text = "Open the web",
+                                    text = "Open GitHub Releases",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
