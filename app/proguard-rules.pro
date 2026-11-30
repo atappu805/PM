@@ -58,7 +58,7 @@
 -keep class androidx.media3.muxer.** { *; }
 -keep class androidx.media3.datasource.DataSourceBitmapLoader { *; }
 -keep class androidx.media3.common.util.BitmapLoader { *; }
--keep class androidx.media3.extractor.** { *; }
+
 -dontwarn androidx.media3.transformer.**
 -dontwarn androidx.media3.effect.**
 -dontwarn androidx.media3.muxer.**

@@ -73,7 +73,7 @@ fun TopHalfBackgroundLayer(
             label = "TopHalfBackgroundCrossfade",
             modifier = Modifier.fillMaxSize()
         ) { (style, artUri, customUri) ->
-            val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backgroundBlur > 0f) {
+            val blurModifier = if (style != AppBackgroundStyle.LIVE_BLUR && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backgroundBlur > 0f) {
                 Modifier.blur(backgroundBlur.dp)
             } else {
                 Modifier
@@ -158,6 +158,7 @@ fun TopHalfBackgroundLayer(
                                     model = artUri,
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
+                                    targetSize = coil.size.Size(256, 256),
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .then(liveArtBlur)

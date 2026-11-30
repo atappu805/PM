@@ -85,14 +85,6 @@ android {
         }
         jniLibs {
             useLegacyPackaging = true
-            keepDebugSymbols += listOf(
-                "**/libandroidx.graphics.path.so",
-                "**/libdatastore_shared_counter.so",
-                "**/libffmpegJNI.so",
-                "**/libquickjs.so",
-                "**/libtaglib.so",
-                "**/libpixelmusicstage.so"
-            )
         }
     }
 
@@ -251,7 +243,7 @@ dependencies {
     implementation(libs.androidx.ui.text.google.fonts)
     implementation(libs.material)
     implementation(libs.androidx.appcompat)
-    implementation("androidx.webkit:webkit:1.16.0")
+
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.cio)
 
@@ -292,7 +284,7 @@ dependencies {
     implementation(libs.vorbisjava.core)
 
     // Networking & Serialization
-    implementation(libs.androidx.media3.exoplayer.hls)
+
     implementation(libs.retrofit)
     implementation(libs.converter.gson)
     implementation(libs.okhttp)
