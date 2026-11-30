@@ -112,8 +112,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.compose.ui.res.stringResource
-import com.saurav.pixelmusic.data.remote.youtube.toNativeSong
-import saurav.shru.pixelmusic.innertube.YouTube
 import com.saurav.pixelmusic.ui.modifiers.scrollMotionBlur
 
 
@@ -150,30 +148,6 @@ fun RecentlyPlayedScreen(
     var playlistSheetSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
     val bottomBarHeightDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    var ytHistorySongs by remember { mutableStateOf<List<RecentlyPlayedSongUiModel>?>(null) }
-
-    LaunchedEffect(Unit) {
-        if (YouTube.hasLoginCookie()) {
-            val result = YouTube.musicHistory().getOrNull()
-            if (result != null) {
-                val songsList = result.sections?.flatMapIndexed { sectionIndex, section ->
-                    section.songs.mapIndexed { songIndex, songItem ->
-                        val virtualTimestamp = System.currentTimeMillis() - (sectionIndex * 86400000L) - (songIndex * 60000L)
-                        RecentlyPlayedSongUiModel(
-                            song = songItem.toNativeSong(),
-                            lastPlayedTimestamp = virtualTimestamp
-                        )
-                    }
-                }.orEmpty()
-                ytHistorySongs = songsList
-            } else {
-                ytHistorySongs = emptyList()
-            }
-        } else {
-            ytHistorySongs = emptyList()
-        }
-    }
-
     val recentSongIds = remember(playbackHistory, selectedRange) {
         collectRecentlyPlayedSongIds(
             playbackHistory = playbackHistory,
@@ -199,18 +173,11 @@ fun RecentlyPlayedScreen(
         )
     }
 
-    val recentlyPlayedSongs = remember(ytHistorySongs, localRecentlyPlayedSongs) {
-        val combined = (ytHistorySongs ?: emptyList()) + localRecentlyPlayedSongs
+    val recentlyPlayedSongs = remember(localRecentlyPlayedSongs) {
         val seen = LinkedHashSet<String>()
-        combined
+        localRecentlyPlayedSongs
             .sortedByDescending { it.lastPlayedTimestamp }
-            .filter { model ->
-                val song = model.song
-                val ytId = song.youtubeId
-                    ?: if (song.id.startsWith("youtube_")) song.id.substringAfter("youtube_") else null
-                val key = if (!ytId.isNullOrBlank()) "youtube_$ytId" else song.id
-                seen.add(key)
-            }
+            .filter { model -> seen.add(model.song.id) }
     }
 
     val groupedSongs = remember(recentlyPlayedSongs, selectedRange, context) {
@@ -242,7 +209,7 @@ fun RecentlyPlayedScreen(
             .fillMaxSize()
             .background(backgroundBrush)
     ) {
-        val isLoaded = if (YouTube.hasLoginCookie()) ytHistorySongs != null && recentlyPlayedSourceSongs != null else recentlyPlayedSourceSongs != null
+        val isLoaded = recentlyPlayedSourceSongs != null
         if (!isLoaded) {
             Box(
                 modifier = Modifier.fillMaxSize(),

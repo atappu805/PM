@@ -376,11 +376,6 @@ fun PlaylistDetailScreen(
                                         currentPlaylist.id
                                     )
                                     if (playlistIsShuffleEnabled) playerViewModel.toggleShuffle()
-                                } else if (currentPlaylist.source == "YOUTUBE") {
-                                    playerViewModel.playRadio(
-                                        saurav.shru.pixelmusic.innertube.models.WatchEndpoint(playlistId = currentPlaylist.id),
-                                        currentPlaylist.name
-                                    )
                                 }
                             },
                             modifier = Modifier
@@ -389,9 +384,9 @@ fun PlaylistDetailScreen(
                                 .expressiveTapColorWave(
                                     waveColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.28f),
                                     shape = playButtonShape,
-                                    enabled = currentPlaylist.source == "YOUTUBE" || localReorderableSongs.isNotEmpty()
+                                    enabled = localReorderableSongs.isNotEmpty()
                                 ),
-                            enabled = currentPlaylist.source == "YOUTUBE" || localReorderableSongs.isNotEmpty(),
+                            enabled = localReorderableSongs.isNotEmpty(),
                             shape = playButtonShape,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary

@@ -125,25 +125,21 @@ import androidx.navigation.NavController
 import com.saurav.pixelmusic.R
 import com.saurav.pixelmusic.data.model.Song
 import com.saurav.pixelmusic.data.preferences.CollagePattern
-import com.saurav.pixelmusic.data.remote.youtube.toNativeSong
 import com.saurav.pixelmusic.presentation.components.AlbumArtCollage
 import com.saurav.pixelmusic.presentation.components.BetaInfoBottomSheet
 import com.saurav.pixelmusic.presentation.components.ChangelogBottomSheet
 import com.saurav.pixelmusic.presentation.components.DailyMixSection
-import com.saurav.pixelmusic.presentation.components.FavoriteArtistReleasesSection
 import com.saurav.pixelmusic.presentation.components.HomeOptionsBottomSheet
 import com.saurav.pixelmusic.presentation.components.HomeShuffleFab
 import com.saurav.pixelmusic.presentation.components.MiniPlayerHeight
 import com.saurav.pixelmusic.presentation.components.MusicRecognitionOverlay
 import androidx.compose.foundation.layout.navigationBars
-import com.saurav.pixelmusic.presentation.components.QuickPicksSection
 import com.saurav.pixelmusic.presentation.components.RecentlyPlayedSection
 import com.saurav.pixelmusic.presentation.components.SongInfoBottomSheet
 import com.saurav.pixelmusic.presentation.components.PlaylistBottomSheet
 import com.saurav.pixelmusic.presentation.components.RecentlyPlayedSectionMinSongsToShow
 import com.saurav.pixelmusic.presentation.components.SmartImage
 import com.saurav.pixelmusic.presentation.components.StatsOverviewCard
-import com.saurav.pixelmusic.presentation.components.StreamingProviderSheet
 import com.saurav.pixelmusic.presentation.components.UpdateNotificationSheet
 import com.saurav.pixelmusic.presentation.components.resolveMainScreenBottomGradientHeight
 import com.saurav.pixelmusic.presentation.components.subcomps.MaterialYouVectorDrawable
@@ -160,12 +156,8 @@ import com.saurav.pixelmusic.presentation.navigation.navigateSafely
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import com.saurav.pixelmusic.presentation.navigation.navigateSafelyReplacing
-import com.saurav.pixelmusic.presentation.viewmodel.AccountsViewModel
-import com.saurav.pixelmusic.presentation.viewmodel.ExternalServiceAccount
-import com.saurav.pixelmusic.presentation.viewmodel.FavoriteArtistReleasesViewModel
 import com.saurav.pixelmusic.presentation.viewmodel.PlayerViewModel
 import com.saurav.pixelmusic.presentation.viewmodel.PlaylistViewModel
-import com.saurav.pixelmusic.presentation.viewmodel.QuickPicksViewModel
 import com.saurav.pixelmusic.presentation.viewmodel.SettingsViewModel
 import com.saurav.pixelmusic.presentation.viewmodel.StatsViewModel
 import com.saurav.pixelmusic.ui.effects.successSweepEffect
@@ -182,8 +174,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import com.saurav.pixelmusic.ui.modifiers.scrollMotionBlur
-import saurav.shru.pixelmusic.innertube.YouTube
-import saurav.shru.pixelmusic.innertube.models.SongItem
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -206,9 +196,6 @@ fun HomeScreen(
     playerViewModel: PlayerViewModel = hiltViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
     statsViewModel: StatsViewModel = hiltViewModel(),
-    quickPicksViewModel: QuickPicksViewModel = hiltViewModel(),
-    favoriteArtistReleasesViewModel: FavoriteArtistReleasesViewModel = hiltViewModel(),
-    accountsViewModel: AccountsViewModel = hiltViewModel(),
     playlistViewModel: PlaylistViewModel = hiltViewModel(),
     onOpenSidebar: () -> Unit
 ) {
@@ -217,41 +204,13 @@ fun HomeScreen(
         (context as? android.app.Activity)?.intent?.getBooleanExtra("is_benchmark", false) ?: false
     }
     val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-    val accountsUiState by accountsViewModel.uiState.collectAsStateWithLifecycle()
-    val userName = remember(settingsUiState.userProfile.displayName, accountsUiState) {
-        val customProfileName = settingsUiState.userProfile.displayName.trim()
-        if (customProfileName.isNotEmpty()) {
-            customProfileName
-        } else {
-            val rawName = accountsUiState.userName
-            if (!rawName.isNullOrBlank()) {
-                val cleanName = if (rawName.startsWith("@")) rawName.substring(1) else rawName
-                val baseName = if (!cleanName.contains("@")) {
-                    cleanName
-                } else {
-                    cleanName.substringBefore("@")
-                }
-                val formattedName = baseName.split(".", "_", "-")
-                    .filter { it.isNotBlank() }
-                    .joinToString(" ") { word ->
-                        word.replaceFirstChar { it.uppercase() }
-                    }
-                val firstName = formattedName.split(" ").firstOrNull()?.trim().orEmpty()
-                if (firstName.length >= 3) {
-                    formattedName.trim()
-                } else {
-                    if (firstName.isNotEmpty()) firstName else formattedName.trim()
-                }
-            } else {
-                null
-            }
-        }
+    val userName = remember(settingsUiState.userProfile.displayName) {
+        settingsUiState.userProfile.displayName.trim().ifEmpty { null }
     }
     val dailyMixSongs by playerViewModel.dailyMixSongs.collectAsStateWithLifecycle()
     val curatedYourMixSongs by playerViewModel.yourMixSongs.collectAsStateWithLifecycle()
     val homeMixPreviewSongs by playerViewModel.homeMixPreviewSongs.collectAsStateWithLifecycle()
     val playbackHistory by playerViewModel.playbackHistory.collectAsStateWithLifecycle()
-    val quickPicksDisplayMode by playerViewModel.quickPicksDisplayMode.collectAsStateWithLifecycle()
     val backgroundStyle by playerViewModel.userPreferencesRepository.appBackgroundStyleFlow.collectAsStateWithLifecycle(initialValue = AppBackgroundStyle.DEFAULT)
     val isCustomBackground = backgroundStyle != AppBackgroundStyle.DEFAULT
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -336,15 +295,12 @@ fun HomeScreen(
     var showOptionsBottomSheet by remember { mutableStateOf(false) }
     var showChangelogBottomSheet by remember { mutableStateOf(false) }
     var showBetaInfoBottomSheet by remember { mutableStateOf(false) }
-    var showStreamingProviderSheet by remember { mutableStateOf(false) }
     var showRecognitionDialog by remember { mutableStateOf(false) }
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val betaSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val scope = rememberCoroutineScope()
 
     val homeStatsOverview by statsViewModel.homeOverview.collectAsStateWithLifecycle()
-    val quickPicks by quickPicksViewModel.quickPicks.collectAsStateWithLifecycle()
-    val homeQuickPicksStyle by playerViewModel.homeQuickPicksStyle.collectAsStateWithLifecycle()
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val interestedSongIds by playerViewModel.interestedSongIds.collectAsStateWithLifecycle()
     val notInterestedSongIds by playerViewModel.notInterestedSongIds.collectAsStateWithLifecycle()
@@ -353,7 +309,6 @@ fun HomeScreen(
     var showSongInfoBottomSheet by remember { mutableStateOf(false) }
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
     var playlistSheetSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
-    val artistReleases by favoriteArtistReleasesViewModel.releases.collectAsStateWithLifecycle()
     var isRefreshing by remember { mutableStateOf(false) }
 
     val hasActiveAiProviderApiKey by playerViewModel.hasActiveAiProviderApiKey.collectAsStateWithLifecycle()
@@ -376,10 +331,6 @@ fun HomeScreen(
 
     val activeCollagePattern = CollagePattern.FLUID_BLOB
 
-    val filteredQuickPicks = remember(quickPicks, notInterestedSongIds, interestedSongIds) {
-        quickPicks.filter { it.id !in notInterestedSongIds }
-            .sortedByDescending { it.id in interestedSongIds }
-    }
     val filteredYourMixSongs = remember(yourMixSongs, homeMixPreviewSongs, notInterestedSongIds, interestedSongIds) {
         val primary = yourMixSongs
             .filter { it.id !in notInterestedSongIds }
@@ -617,7 +568,6 @@ fun HomeScreen(
                 onRefresh = {
                     isRefreshing = true
                     homePlaceholderRefreshGeneration++
-                    quickPicksViewModel.refresh()
                     playerViewModel.forceUpdateDailyMix()
                     scope.launch {
                         delay(1200)
@@ -660,30 +610,6 @@ fun HomeScreen(
                         contentType = "home_greeting"
                     ) {
                         HomeGreetingHeader(userName = userName)
-                    }
-
-                    if (filteredQuickPicks.isNotEmpty()) {
-                        item(
-                            key = "quick_picks_section",
-                            contentType = "quick_picks_section"
-                        ) {
-                            QuickPicksSection(
-                                songs = filteredQuickPicks,
-                                onSongClick = { song ->
-                                    playerViewModel.showAndPlaySong(song, filteredQuickPicks, "Quick Picks")
-                                },
-                                onSeeAllClick = {
-                                    navController.navigateSafely(Screen.QuickPicksAll.route)
-                                },
-                                onMoreOptionsClick = { song ->
-                                    playerViewModel.selectSongForInfo(song)
-                                    showSongInfoBottomSheet = true
-                                },
-                                currentSongId = currentSong?.id,
-                                displayMode = quickPicksDisplayMode,
-                                sectionStyle = homeQuickPicksStyle
-                            )
-                        }
                     }
 
                     if (filteredYourMixSongs.isEmpty()) {
@@ -849,24 +775,6 @@ fun HomeScreen(
                                 themeStateHolder = playerViewModel.themeStateHolder,
                                 currentSongId = currentSong?.id,
                                 contentPadding = PaddingValues(start = 8.dp, end = 24.dp)
-                            )
-                        }
-                    }
-
-                    if (artistReleases.isNotEmpty()) {
-                        item(
-                            key = "favorite_artist_releases_section",
-                            contentType = "favorite_artist_releases_section"
-                        ) {
-                            FavoriteArtistReleasesSection(
-                                releases = artistReleases,
-                                onSongClick = { songItem ->
-                                    val nativeSong = songItem.toNativeSong()
-                                    playerViewModel.showAndPlaySong(nativeSong)
-                                },
-                                onAlbumClick = { albumItem ->
-                                    navController.navigateSafely(Screen.AlbumDetail.createRoute(albumItem.browseId))
-                                }
                             )
                         }
                     }
@@ -1100,14 +1008,6 @@ fun HomeScreen(
             BetaInfoBottomSheet()
         }
     }
-    if (showStreamingProviderSheet) {
-        StreamingProviderSheet(
-            onDismissRequest = { showStreamingProviderSheet = false },
-            onNavigateToYoutubeAuth = {
-                navController.navigateSafely(Screen.YoutubeAuth.createRoute())
-            }
-        )
-    }
     if (showSongInfoBottomSheet && selectedSongForInfo != null) {
         val song = selectedSongForInfo!!
         SongInfoBottomSheet(
@@ -1120,9 +1020,7 @@ fun HomeScreen(
                 showSongInfoBottomSheet = false
             },
             onPlaySong = {
-                if (quickPicks.isNotEmpty()) {
-                    playerViewModel.playSongs(quickPicks, song, "Quick Picks")
-                }
+                playerViewModel.showAndPlaySong(song)
                 showSongInfoBottomSheet = false
             },
             onAddToQueue = {
