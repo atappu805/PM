@@ -789,7 +789,6 @@ fun LibraryScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.padding(end = 12.dp)
                             ) {
-                                val libraryAvatarName = userProfile.effectiveDisplayName("", "Guest")
                                 Surface(
                                     onClick = {
                                         navController.navigateSafely(Screen.Settings.route)
@@ -801,12 +800,11 @@ fun LibraryScreen(
                                     modifier = Modifier.size(44.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        com.saurav.pixelmusic.presentation.components.ProfileAvatar(
-                                            avatarSpec = userLocalAvatar,
-                                            displayName = libraryAvatarName,
-                                            size = 38.dp,
-                                            cacheKey = userProfile.updatedAt,
-                                            fallbackInitial = "G"
+                                        Icon(
+                                            painter = painterResource(R.drawable.rounded_settings_24),
+                                            contentDescription = stringResource(R.string.presentation_batch_d_open_settings_cd),
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.size(22.dp)
                                         )
                                     }
                                 }

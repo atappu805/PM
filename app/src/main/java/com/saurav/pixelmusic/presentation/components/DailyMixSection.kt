@@ -364,7 +364,7 @@ private fun DailyMixSongList(
                 containerColorOverride = itemContainerColor,
                 onMoreOptionsClick = onMoreOptionsClick,
                 customShape = expressiveGroupedCardShape(index, songs.size),
-                showAlbumArt = false,
+                showAlbumArt = true,
                 onClick = {
                     playerViewModel.showAndPlaySong(
                         song = song,

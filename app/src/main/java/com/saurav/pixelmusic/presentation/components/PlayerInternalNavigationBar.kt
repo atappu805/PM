@@ -199,21 +199,20 @@ fun PlayerInternalNavigationBar(
     val toolbarRowHeight = if (compactMode) 40.dp else 48.dp
     val settingsButtonSize = if (compactMode) 60.dp else 72.dp
     val itemIconSize = if (compactMode) 20.dp else 24.dp
-    val horizontalOuterPadding = if (compactMode) 10.dp else 16.dp
-    val itemSpacing = if (compactMode) 8.dp else 12.dp
-    val selectedItemWeight = if (compactMode) 1.7f else 2.2f
+    val horizontalOuterPadding = if (compactMode) 20.dp else 32.dp
+    val maxToolbarWidth = if (compactMode) 272.dp else 310.dp
+    val selectedItemWeight = if (compactMode) 1.6f else 2.0f
     val bottomPadding = 12.dp
 
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = horizontalOuterPadding, end = horizontalOuterPadding, bottom = bottomPadding),
-        horizontalArrangement = Arrangement.spacedBy(itemSpacing),
-        verticalAlignment = Alignment.CenterVertically
+        contentAlignment = Alignment.Center
     ) {
         // Material 3 Standard Floating Toolbar
         HorizontalFloatingToolbar(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.widthIn(max = maxToolbarWidth).fillMaxWidth(),
             expanded = true,
             colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(
                 toolbarContentColor = MaterialTheme.colorScheme.onSurface,
@@ -515,12 +514,11 @@ fun PlayerInternalNavigationRail(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.fillMaxSize()
             ) {
-                ProfileAvatar(
-                    avatarSpec = profileAvatarSpec,
-                    displayName = profileDisplayName,
-                    size = profileAvatarSize,
-                    cacheKey = profileAvatarCacheKey,
-                    fallbackInitial = "G"
+                Icon(
+                    painter = painterResource(R.drawable.rounded_settings_24),
+                    contentDescription = "Settings",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
