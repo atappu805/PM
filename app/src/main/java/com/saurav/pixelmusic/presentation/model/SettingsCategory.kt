@@ -43,12 +43,6 @@ enum class SettingsCategory(
         subtitleRes = R.string.settings_category_equalizer_subtitle,
         iconRes = R.drawable.rounded_graphic_eq_24
     ),
-    PIXEL_JAM(
-        id = "pixel_jam",
-        titleRes = R.string.pixeljam,
-        subtitleRes = R.string.pixeljam_desc,
-        iconRes = R.drawable.rounded_group_24
-    ),
     AI_INTEGRATION(
         id = "ai",
         titleRes = R.string.settings_category_ai_title,
@@ -78,12 +72,6 @@ enum class SettingsCategory(
         titleRes = R.string.settings_category_about_title,
         subtitleRes = R.string.settings_category_about_subtitle,
         icon = Icons.Rounded.Info
-    ),
-    LASTFM(
-        id = "lastfm",
-        titleRes = R.string.lastfm_integration,
-        subtitleRes = R.string.lastfm_integration_desc,
-        iconRes = R.drawable.rounded_music_note_24
     );
 
     companion object {

@@ -91,7 +91,6 @@ import com.saurav.pixelmusic.presentation.model.SettingsCategory
 import com.saurav.pixelmusic.utils.AndroidVersionCompat
 import com.saurav.pixelmusic.presentation.navigation.Screen
 import com.saurav.pixelmusic.presentation.navigation.navigateSafely
-import com.saurav.pixelmusic.presentation.screens.youtube.AuthViewModel
 import com.saurav.pixelmusic.presentation.viewmodel.PlayerViewModel
 import com.saurav.pixelmusic.presentation.viewmodel.SettingsViewModel
 import com.saurav.pixelmusic.ui.effects.successSweepEffect
@@ -142,35 +141,16 @@ fun SettingsScreen(
     val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
 
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-    val ytAccounts by settingsViewModel.ytAccounts.collectAsStateWithLifecycle()
-    val isProUser = uiState.ytIsProUser
     val audioSessionId by playerViewModel.activeAudioSessionId.collectAsStateWithLifecycle()
 
-    var showLoginOptionsDialog by remember { mutableStateOf(false) }
-    var showTokenDialog by remember { mutableStateOf(false) }
     var triggerSweepAnimation by remember { mutableStateOf(false) }
-    var isWaitingForAuthReturn by rememberSaveable { mutableStateOf(false) }
 
-    // Auto-reset trigger so it can re-trigger on subsequent logins
+    // Auto-reset trigger so it can re-trigger
     LaunchedEffect(triggerSweepAnimation) {
         if (triggerSweepAnimation) {
             delay(2600)
             triggerSweepAnimation = false
         }
-    }
-
-    // Trigger animation as soon as the user returns from manual web sign-in
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                if (isWaitingForAuthReturn && uiState.ytUsername.isNotEmpty()) {
-                    triggerSweepAnimation = true
-                    isWaitingForAuthReturn = false
-                }
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
@@ -280,25 +260,11 @@ fun SettingsScreen(
         }
     }
     item {
-        com.saurav.pixelmusic.presentation.components.ExpandableAccountCard(
-            uiState = uiState,
-            accounts = ytAccounts,
-            isPro = isProUser,
-            onLoginNew = { showLoginOptionsDialog = true },
-            onSwitchAccount = { settingsViewModel.switchYtAccount(it) },
-            onRemoveAccount = { settingsViewModel.removeYtAccount(it) },
-            onManageAccounts = { navController.navigateSafely(Screen.Accounts.route) },
-            onEditProfile = { navController.navigateSafely(Screen.Profile.route) },
-            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
-        )
-    }
-    item {
         val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
                 ExpressiveSettingsGroup {
                     val mainCategories = SettingsCategory.entries.filter {
                         it != SettingsCategory.ABOUT && 
                         it != SettingsCategory.DEVICE_CAPABILITIES &&
-                        it != SettingsCategory.LASTFM &&
                         it != SettingsCategory.CONTENT
                     }
 
@@ -332,8 +298,6 @@ fun SettingsScreen(
                             onClick = {
                                 if (category == SettingsCategory.EQUALIZER) {
                                     navController.navigateSafely(Screen.Equalizer.route)
-                                } else if (category == SettingsCategory.PIXEL_JAM) {
-                                    navController.navigateSafely(Screen.PixelJamSettings.route)
                                 } else {
                                     navController.navigateSafely(Screen.SettingsCategory.createRoute(category.id))
                                 }
@@ -383,208 +347,7 @@ fun SettingsScreen(
             )
         }
         
-        if (showLoginOptionsDialog) {
-            androidx.compose.ui.window.Dialog(
-                onDismissRequest = { showLoginOptionsDialog = false },
-                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-            ) {
-                Surface(
-                    modifier = Modifier
-                        .width(320.dp)
-                        .height(460.dp),
-                    shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    tonalElevation = 4.dp
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(130.dp)
-                                .background(
-                                    brush = Brush.verticalGradient(
-                                        colors = listOf(
-                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                                            Color.Transparent
-                                        )
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surface, 
-                                modifier = Modifier.size(64.dp),
-                                shadowElevation = 6.dp
-                            ) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.ic_youtube),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(32.dp)
-                                    )
-                                }
-                            }
-                        }
 
-                        Column(
-                            modifier = Modifier.padding(horizontal = 24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "Sign In Options",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Choose how you'd like to connect your YouTube Music library.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Surface(
-                                onClick = {
-                                    showLoginOptionsDialog = false
-                                    isWaitingForAuthReturn = true
-                                    navController.navigateSafely(
-                                        Screen.YoutubeAuth.createRoute(addAccount = ytAccounts.isNotEmpty())
-                                    )
-                                },
-                                shape = RoundedCornerShape(20.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                                modifier = Modifier.fillMaxWidth().height(80.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primaryContainer)
-                                    ) {
-                                        Text(
-                                            text = "G",
-                                            style = MaterialTheme.typography.titleLarge,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(16.dp))
-                                    Column {
-                                        Text(
-                                            text = "Manual Login",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = "Standard web sign-in",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-
-                            Surface(
-                                onClick = {
-                                    showLoginOptionsDialog = false
-                                    showTokenDialog = true
-                                },
-                                shape = RoundedCornerShape(20.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                                modifier = Modifier.fillMaxWidth().height(80.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.secondaryContainer)
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.rounded_vpn_key_24),
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(16.dp))
-                                    Column {
-                                        Text(
-                                            text = "Advanced Login",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = "Paste InnerTube token",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.weight(1f))
-
-                        TextButton(
-                            onClick = { showLoginOptionsDialog = false },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                                .height(48.dp)
-                        ) {
-                            Text("Cancel", fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-        }
-
-        if (showTokenDialog) {
-            val authViewModel: AuthViewModel = hiltViewModel()
-            val fullToken by authViewModel.getFullTokenString().collectAsStateWithLifecycle(initialValue = "")
-
-            AdvancedTokenLoginDialog(
-                currentCookie = fullToken,
-                onDismiss = { showTokenDialog = false },
-                onSaveToken = { token ->
-                    showTokenDialog = false
-                    authViewModel.saveManualCookie(token)
-                    triggerSweepAnimation = true
-                    com.saurav.pixelmusic.presentation.components.PixelToast.makeText(context, "Cookie saved! Syncing library...", com.saurav.pixelmusic.presentation.components.PixelToast.LENGTH_SHORT).show()
-                }
-            )
-        }
     }
     }
 }
@@ -679,14 +442,12 @@ private fun getCategoryColors(category: SettingsCategory, isDark: Boolean): Pair
             SettingsCategory.CONTENT -> Color(0xFF005049) to Color(0xFF88FFD9)
             SettingsCategory.APPEARANCE -> Color(0xFF7D5260) to Color(0xFFFFD8E4) 
             SettingsCategory.PLAYBACK -> Color(0xFF633B48) to Color(0xFFFFD8EC) 
-            SettingsCategory.PIXEL_JAM -> Color(0xFF4F378B) to Color(0xFFEADDFF)
             SettingsCategory.AI_INTEGRATION -> Color(0xFF004F58) to Color(0xFF88FAFF) 
             SettingsCategory.BACKUP_RESTORE -> Color(0xFF3B4869) to Color(0xFFD9E2FF)
             SettingsCategory.DEVELOPER -> Color(0xFF324F34) to Color(0xFFCBEFD0) 
             SettingsCategory.EQUALIZER -> Color(0xFF6E4E13) to Color(0xFFFFDEAC) 
             SettingsCategory.DEVICE_CAPABILITIES -> Color(0xFF004D61) to Color(0xFFACEFEE)
             SettingsCategory.ABOUT -> Color(0xFF3F474D) to Color(0xFFDEE3EB) 
-            SettingsCategory.LASTFM -> Color(0xFF6E1B1B) to Color(0xFFFFDAD9)
         }
     } else {
         when (category) {
@@ -694,14 +455,12 @@ private fun getCategoryColors(category: SettingsCategory, isDark: Boolean): Pair
             SettingsCategory.CONTENT -> Color(0xFF88FFD9) to Color(0xFF005049)
             SettingsCategory.APPEARANCE -> Color(0xFFFFD8E4) to Color(0xFF631835)
             SettingsCategory.PLAYBACK -> Color(0xFFFFD8EC) to Color(0xFF631B4B)
-            SettingsCategory.PIXEL_JAM -> Color(0xFFEADDFF) to Color(0xFF381E72)
             SettingsCategory.AI_INTEGRATION -> Color(0xFFCCE8EA) to Color(0xFF004F58)
             SettingsCategory.BACKUP_RESTORE -> Color(0xFFD9E2FF) to Color(0xFF27304E)
             SettingsCategory.DEVELOPER -> Color(0xFFCBEFD0) to Color(0xFF042106)
             SettingsCategory.EQUALIZER -> Color(0xFFFFDEAC) to Color(0xFF281900)
             SettingsCategory.DEVICE_CAPABILITIES -> Color(0xFFACEFEE) to Color(0xFF002022)
             SettingsCategory.ABOUT -> Color(0xFFEFF1F7) to Color(0xFF44474F)
-            SettingsCategory.LASTFM -> Color(0xFFFFDAD9) to Color(0xFF6E1B1B)
         }
     }
 }
