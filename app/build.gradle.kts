@@ -112,14 +112,6 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val lastfmApiKey = localProperties.getProperty("LASTFM_API_KEY")?.takeIf { it.isNotBlank() }
-            ?: System.getenv("LASTFM_API_KEY")?.takeIf { it.isNotBlank() }
-            ?: "ffb648875fdb97a786630e887320dcd7"
-        val lastfmSecret = localProperties.getProperty("LASTFM_SECRET")?.takeIf { it.isNotBlank() }
-            ?: System.getenv("LASTFM_SECRET")?.takeIf { it.isNotBlank() }
-            ?: "eb27ad1aca46257cbf18f0f663b0a38d"
-        buildConfigField("String", "LASTFM_API_KEY", "\"$lastfmApiKey\"")
-        buildConfigField("String", "LASTFM_SECRET", "\"$lastfmSecret\"")
     }
 
     val keystoreExists = rootProject.file("keystore.properties").exists() && rootProject.file("vz-pixelmusic.jks").exists()
@@ -227,15 +219,12 @@ kotlin {
 
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
-    // InnerTube dependencies merged
     implementation(libs.ktor.client.core)
-    implementation("dev.turingcomplete:kotlin-onetimepassword:2.4.1")
     implementation(libs.ktor.client.okhttp)
     implementation(libs.okhttp.dnsoverhttps)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.json)
     implementation(libs.ktor.client.encoding)
-    implementation(libs.innertubex)
 
 
 
@@ -311,8 +300,7 @@ dependencies {
     implementation(libs.gson)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.collections.immutable)
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.5")
-    implementation("com.github.TeamNewPipe:nanojson:e9d656ddb49a412a5a0a5d5ef20ca7ef09549996")
+
 
     // Background
     implementation(libs.kotlinx.coroutines.play.services)

@@ -24,7 +24,6 @@ import com.saurav.pixelmusic.utils.AlbumArtUtils
 import com.saurav.pixelmusic.utils.CrashHandler
 import com.saurav.pixelmusic.utils.AppLocaleManager
 import com.saurav.pixelmusic.utils.PixelLogger
-import com.saurav.pixelmusic.utils.PixelHttpLoggingInterceptor
 import com.saurav.pixelmusic.utils.MediaItemBuilder
 import com.saurav.pixelmusic.utils.MediaMetadataRetrieverPool
 import dagger.hilt.android.HiltAndroidApp
@@ -42,13 +41,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
 import com.saurav.pixelmusic.utils.UpdateWorker
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.downloader.Downloader
-import org.schabi.newpipe.extractor.downloader.Request
-import org.schabi.newpipe.extractor.downloader.Response
-import okhttp3.OkHttpClient
-import okhttp3.RequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
 
 
 
@@ -162,66 +154,7 @@ startupScope.launch {
         smartImageEntryPoint.userPreferencesRepository()
     )
 
-    val newPipeHttpClient = OkHttpClient.Builder()
-        .addInterceptor(PixelHttpLoggingInterceptor("newpipe"))
-        .build()
-NewPipe.init(object : Downloader() {
-    override fun execute(request: Request): Response {
-        val builder = okhttp3.Request.Builder().url(request.url())
-        request.headers()?.forEach { (key, values) ->
-            values.forEach { builder.addHeader(key, it) }
-        }
-        if (request.httpMethod() == "POST") {
-            val body = request.dataToSend() ?: ByteArray(0)
-            builder.post(body.toRequestBody(null))
-        }
-        val okHttpResponse = newPipeHttpClient.newCall(builder.build()).execute()
-        val headersMap = mutableMapOf<String, List<String>>()
-        okHttpResponse.headers.names().forEach { name ->
-            headersMap[name] = okHttpResponse.headers.values(name)
-        }
-        return Response(okHttpResponse.code, okHttpResponse.message, headersMap, okHttpResponse.body.string(), okHttpResponse.request.url.toString())
-    }
-})
 
-        // Initialize Last.fm client
-        com.saurav.pixelmusic.data.lastfm.LastFM.initialize(
-            apiKey = BuildConfig.LASTFM_API_KEY,
-            secret = BuildConfig.LASTFM_SECRET
-        )
-        startupScope.launch {
-            val prefs = userPreferencesRepository.get()
-            val sessionKey = prefs.lastfmSessionFlow.first()
-            if (sessionKey.isNotEmpty()) {
-                com.saurav.pixelmusic.data.lastfm.LastFM.sessionKey = sessionKey
-            }
-        }
-
-        // Bind Content Language and Country to YouTube.locale
-        startupScope.launch {
-            kotlinx.coroutines.flow.combine(
-                userPreferencesRepository.get().contentLanguageFlow,
-                userPreferencesRepository.get().contentCountryFlow
-            ) { language, country ->
-                saurav.shru.pixelmusic.innertube.models.YouTubeLocale(
-                    gl = country,
-                    hl = language
-                )
-            }.collect { locale ->
-                saurav.shru.pixelmusic.innertube.YouTube.locale = locale
-            }
-        }
-
-        com.saurav.pixelmusic.utils.InnerTubeXPlayer.initialize(this)
-
-        startupScope.launch {
-            if (saurav.shru.pixelmusic.innertube.YouTube.visitorData.isNullOrBlank()) {
-                val fresh = com.saurav.pixelmusic.utils.InnerTubeXPlayer.getFreshVisitorData()
-                if (!fresh.isNullOrBlank()) {
-                    saurav.shru.pixelmusic.innertube.YouTube.visitorData = fresh
-                }
-            }
-        }
 
         // Benchmark variant intentionally restarts/kills app process during tests.
         // Avoid persisting those events as user-facing crash reports.
@@ -244,15 +177,7 @@ NewPipe.init(object : Downloader() {
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycleObserver)
 
-        // DNS pre-warming
-        startupScope.launch {
-            try {
-                java.net.InetAddress.getAllByName("music.youtube.com")
-                java.net.InetAddress.getAllByName("googlevideo.com")
-            } catch (e: Exception) {
-                Timber.w(e, "DNS pre-warming failed")
-            }
-        }
+
 
         startupScope.launch {
             AlbumArtUtils.migrateLegacyCacheLocation(this@PixelMusicApplication)

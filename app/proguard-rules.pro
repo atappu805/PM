@@ -164,16 +164,7 @@
 -keep class com.saurav.pixelmusic.utils.GithubRelease { *; }
 -keep class com.saurav.pixelmusic.utils.GithubAsset { *; }
 
-# Gson serialization keep rules for Explore cache and InnerTube API models
--keep class com.saurav.pixelmusic.presentation.viewmodel.ExploreCacheModel { *; }
--keep class saurav.shru.pixelmusic.innertube.models.** { *; }
--keep class saurav.shru.pixelmusic.innertube.pages.** { *; }
-# Keep InnerTube and YouTube API models safe from R8 minification
--keep class saurav.shru.pixelmusic.innertube.utils.** { *; }
--keep class com.saurav.pixelmusic.data.model.youtube.** { *; }
 
--keep class org.schabi.newpipe.extractor.** { *; }
--keep class com.grack.nanojson.** { *; }
 
 # Keep desugared library classes (prevent R8 from stripping backported JDK APIs)
 -keep class j$.** { *; }
