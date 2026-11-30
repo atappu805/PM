@@ -128,8 +128,6 @@ import com.saurav.pixelmusic.data.model.SearchHistoryItem
 import com.saurav.pixelmusic.data.model.SearchResultItem
 import com.saurav.pixelmusic.data.model.Song
 import com.saurav.pixelmusic.data.preferences.AppBackgroundStyle
-import com.saurav.pixelmusic.data.preferences.SearchSource
-import com.saurav.pixelmusic.data.remote.youtube.toNativeSong
 import com.saurav.pixelmusic.presentation.components.ExpressiveGroupedCardSpacing
 import com.saurav.pixelmusic.presentation.components.ExpressiveSingleCardShape
 import com.saurav.pixelmusic.presentation.components.MiniPlayerHeight
@@ -208,7 +206,6 @@ fun SearchScreen(
     }.collectAsStateWithLifecycle(initialValue = false)
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val selectedSongForInfo by playerViewModel.selectedSongForInfo.collectAsStateWithLifecycle()
-    val searchSource by playerViewModel.searchSource.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val isMotionBlurEnabled by playerViewModel.userPreferencesRepository.uiMotionBlurEnabledFlow.collectAsStateWithLifecycle(initialValue = true)
     var showSongInfoBottomSheet by remember { mutableStateOf(false) }
@@ -231,7 +228,7 @@ fun SearchScreen(
         }
     }
 
-    LaunchedEffect(searchQuery, currentFilter, searchSource) {
+    LaunchedEffect(searchQuery, currentFilter) {
         playerViewModel.performSearch(searchQuery)
     }
 
@@ -334,13 +331,8 @@ fun SearchScreen(
                             contentAlignment = Alignment.CenterStart
                         ) {
                             if (searchQuery.isEmpty()) {
-                                val placeholderText = if (searchSource == SearchSource.LOCAL) {
-                                    "Search local library…"
-                                } else {
-                                    stringResource(R.string.search_placeholder)
-                                }
                                 Text(
-                                    text = placeholderText,
+                                    text = "Search local library…",
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                                     maxLines = 1,
@@ -394,50 +386,7 @@ fun SearchScreen(
                             }
                         }
 
-                        // Source Pill Toggle (YouTube Music vs Local Library)
-                        Surface(
-                            onClick = { playerViewModel.toggleSearchSource() },
-                            shape = CircleShape,
-                            color = if (searchSource == SearchSource.LOCAL) {
-                                colorScheme.secondaryContainer
-                            } else {
-                                colorScheme.primaryContainer.copy(alpha = 0.75f)
-                            },
-                            modifier = Modifier.height(38.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 11.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                if (searchSource == SearchSource.LOCAL) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.rounded_library_music_24),
-                                        contentDescription = "Local Library Search",
-                                        tint = colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.size(17.dp)
-                                    )
-                                    Text(
-                                        text = "Local",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colorScheme.onSecondaryContainer
-                                    )
-                                } else {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.ic_youtube),
-                                        contentDescription = "YouTube Music Search",
-                                        modifier = Modifier.size(17.dp)
-                                    )
-                                    Text(
-                                        text = "Online",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colorScheme.onPrimaryContainer
-                                    )
-                                }
-                            }
-                        }
+
                     }
                 }
 
@@ -500,12 +449,8 @@ fun SearchScreen(
                             onClearAllHistory = {
                                 playerViewModel.clearSearchHistory()
                             },
-                            onNavigateToNewReleases = { navController.navigateSafely(Screen.NewReleases.route) },
-                            onNavigateToCharts = { navController.navigateSafely(Screen.Charts.route) },
-                            onNavigateToMoodsAndGenres = { navController.navigateSafely(Screen.MoodsAndGenres.route) },
-                            onNavigateToPodcasts = { navController.navigateSafely(Screen.Podcasts.route) },
                             isMotionBlurEnabled = isMotionBlurEnabled,
-                            showOnlineBrowse = true
+                            showOnlineBrowse = false
                         )
                     }
                 } else {
@@ -513,28 +458,17 @@ fun SearchScreen(
                         modifier = Modifier.fillMaxSize()
                     ) {
                         // Single-row horizontally scrollable filter chips
-                        val filters = remember(searchSource) {
-                            if (searchSource == SearchSource.LOCAL) {
-                                listOf(
-                                    SearchFilterType.ALL,
-                                    SearchFilterType.SONGS,
-                                    SearchFilterType.ALBUMS,
-                                    SearchFilterType.ARTISTS,
-                                    SearchFilterType.PLAYLISTS
-                                )
-                            } else {
-                                listOf(
-                                    SearchFilterType.ALL,
-                                    SearchFilterType.SONGS,
-                                    SearchFilterType.VIDEOS,
-                                    SearchFilterType.ALBUMS,
-                                    SearchFilterType.ARTISTS,
-                                    SearchFilterType.PLAYLISTS
-                                )
-                            }
+                        val filters = remember {
+                            listOf(
+                                SearchFilterType.ALL,
+                                SearchFilterType.SONGS,
+                                SearchFilterType.ALBUMS,
+                                SearchFilterType.ARTISTS,
+                                SearchFilterType.PLAYLISTS
+                            )
                         }
-                        LaunchedEffect(searchSource, currentFilter) {
-                            if (searchSource == SearchSource.LOCAL && currentFilter == SearchFilterType.VIDEOS) {
+                        LaunchedEffect(currentFilter) {
+                            if (currentFilter == SearchFilterType.VIDEOS) {
                                 playerViewModel.updateSearchFilter(SearchFilterType.ALL)
                             }
                         }
@@ -556,9 +490,9 @@ fun SearchScreen(
                             }
                         }
 
-                        // Live autocomplete suggestions row (when online suggestions exist)
+                        // Live autocomplete suggestions row
                         AnimatedVisibility(
-                            visible = searchSource == SearchSource.ONLINE && searchSuggestions.isNotEmpty()
+                            visible = false
                         ) {
                             LazyRow(
                                 modifier = Modifier.fillMaxWidth(),
@@ -1409,65 +1343,15 @@ fun SearchResultsList(
                                 }.collectAsStateWithLifecycle(initialValue = emptyList())
                                 val coroutineScope = rememberCoroutineScope()
                                 val onPlayClick: () -> Unit = {
-                                    val playlistId = item.playlist.id
                                     coroutineScope.launch {
-                                        if (playlistId.startsWith("PL") || playlistId.startsWith("VL") || playlistId.toLongOrNull() == null) {
-                                            val ytPlaylistResult = withContext(Dispatchers.IO) {
-                                                saurav.shru.pixelmusic.innertube.YouTube.playlist(playlistId)
-                                            }
-                                            if (ytPlaylistResult.isSuccess) {
-                                                val ytPlaylistPage = ytPlaylistResult.getOrThrow()
-                                                val firstPageSongs = ytPlaylistPage.songs.map { it.toNativeSong() }
-
-                                                if (firstPageSongs.isNotEmpty()) {
-                                                    playerViewModel.insertYoutubeSongs(firstPageSongs)
-                                                    playerViewModel.playSongs(
-                                                        firstPageSongs,
-                                                        firstPageSongs.first(),
-                                                        item.playlist.name
-                                                    )
-                                                    if (searchIsShuffleEnabled) playerViewModel.toggleShuffle()
-                                                    onItemSelected()
-
-                                                    coroutineScope.launch(Dispatchers.IO) {
-                                                        var continuation = ytPlaylistPage.songsContinuation ?: ytPlaylistPage.continuation
-                                                        var pages = 0
-                                                        while (continuation != null && pages < 10) {
-                                                            val contResult = saurav.shru.pixelmusic.innertube.YouTube.playlistContinuation(continuation)
-                                                            if (contResult.isSuccess) {
-                                                                val contPage = contResult.getOrThrow()
-                                                                val contSongs = contPage.songs.map { it.toNativeSong() }
-                                                                if (contSongs.isNotEmpty()) {
-                                                                    playerViewModel.insertYoutubeSongs(contSongs)
-                                                                    withContext(Dispatchers.Main) {
-                                                                        contSongs.forEach { playerViewModel.addSongToQueue(it) }
-                                                                    }
-                                                                }
-                                                                continuation = contPage.continuation
-                                                                pages++
-                                                            } else {
-                                                                break
-                                                            }
-                                                        }
-                                                    }
-                                                } else {
-                                                    playerViewModel.sendToast("Empty playlist")
-                                                    onItemSelected()
-                                                }
-                                            } else {
-                                                playerViewModel.sendToast("Failed to fetch playlist")
-                                                onItemSelected()
-                                            }
+                                        val songs = playerViewModel.getSongs(item.playlist.songIds)
+                                        if (songs.isNotEmpty()) {
+                                            playerViewModel.playSongs(songs, songs.first(), item.playlist.name)
+                                            if (searchIsShuffleEnabled) playerViewModel.toggleShuffle()
                                         } else {
-                                            val songs = playerViewModel.getSongs(item.playlist.songIds)
-                                            if (songs.isNotEmpty()) {
-                                                playerViewModel.playSongs(songs, songs.first(), item.playlist.name)
-                                                if (searchIsShuffleEnabled) playerViewModel.toggleShuffle()
-                                            } else {
-                                                playerViewModel.sendToast("Empty playlist")
-                                            }
-                                            onItemSelected()
+                                            playerViewModel.sendToast("Empty playlist")
                                         }
+                                        onItemSelected()
                                     }
                                 }
                                 val onOpenClick = remember(item.playlist, playerViewModel, onItemSelected) {
