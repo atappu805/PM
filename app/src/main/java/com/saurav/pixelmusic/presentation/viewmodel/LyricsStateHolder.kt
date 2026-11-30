@@ -114,30 +114,7 @@ class LyricsStateHolder @Inject constructor(
      * @param song The song to load lyrics for
      * @param sourcePreference The preferred source for lyrics
      */
-    private suspend fun fetchYouTubeLyrics(song: Song): String? {
-        val videoId = song.youtubeId?.takeIf { it.isNotBlank() }
-            ?: song.id.removePrefix("youtube_").takeIf { it.length == 11 && it.matches(Regex("^[a-zA-Z0-9_-]{11}$")) }
-            ?: song.contentUriString.removePrefix("youtube://").takeIf { it.length == 11 && it.matches(Regex("^[a-zA-Z0-9_-]{11}$")) }
-            ?: run {
-                val query = "${song.title} ${song.artist}".trim()
-                if (query.isBlank()) return@run null
-                val searchResult = saurav.shru.pixelmusic.innertube.YouTube.search(
-                    query,
-                    saurav.shru.pixelmusic.innertube.YouTube.SearchFilter.FILTER_SONG
-                ).getOrNull()
-                searchResult?.items?.filterIsInstance<saurav.shru.pixelmusic.innertube.models.SongItem>()?.firstOrNull()?.id
-            }
-            ?: return null
 
-        return runCatching {
-            val nextResult = saurav.shru.pixelmusic.innertube.YouTube.next(
-                saurav.shru.pixelmusic.innertube.models.WatchEndpoint(videoId = videoId)
-            ).getOrNull()
-            nextResult?.lyricsEndpoint?.let { endpoint ->
-                saurav.shru.pixelmusic.innertube.YouTube.lyrics(endpoint).getOrNull()
-            }
-        }.getOrNull()?.takeIf { it.isNotBlank() }
-    }
 
     fun loadLyricsForSong(song: Song, sourcePreference: LyricsSourcePreference) {
         loadingJob?.cancel()
@@ -152,17 +129,7 @@ class LyricsStateHolder @Inject constructor(
                         song = song,
                         sourcePreference = sourcePreference
                     )
-                    if (repoLyrics != null && !repoLyrics.synced.isNullOrEmpty()) {
-                        repoLyrics
-                    } else {
-                        val ytLyrics = fetchYouTubeLyrics(song)
-                        if (ytLyrics != null) {
-                            val parsedYt = LyricsUtils.parseLyrics(ytLyrics)
-                            if (hasValidLyrics(parsedYt)) parsedYt else repoLyrics
-                        } else {
-                            repoLyrics
-                        }
-                    }
+                    repoLyrics
                 }
             } catch (cancellation: CancellationException) {
                 throw cancellation
@@ -295,17 +262,6 @@ class LyricsStateHolder @Inject constructor(
                         _songUpdates.emit(updatedSong to lyrics)
                     }
                     .onFailure { error ->
-                        val ytLyricsRaw = withContext(Dispatchers.IO) { fetchYouTubeLyrics(song) }
-                        if (ytLyricsRaw != null) {
-                            val parsed = LyricsUtils.parseLyrics(ytLyricsRaw)
-                            if (hasValidLyrics(parsed)) {
-                                _searchUiState.value = LyricsSearchUiState.Success(parsed)
-                                val refreshedAlbumArtUri = persistLyricsToFileMetadataIfPossible(song, ytLyricsRaw)
-                                val updatedSong = song.withPersistedLyrics(ytLyricsRaw, refreshedAlbumArtUri)
-                                _songUpdates.emit(updatedSong to parsed)
-                                return@launch
-                            }
-                        }
                         handleError(error)
                     }
             }
@@ -338,50 +294,6 @@ class LyricsStateHolder @Inject constructor(
                     }
                 }
                 .onFailure { error ->
-                    val probeSong = (currentSong ?: Song.emptySong()).copy(
-                        title = cleanTitle,
-                        artist = cleanArtist.orEmpty(),
-                        youtubeId = null,
-                        id = "",
-                        contentUriString = ""
-                    )
-                    val ytLyricsRaw = withContext(Dispatchers.IO) { fetchYouTubeLyrics(probeSong) }
-                    if (ytLyricsRaw != null) {
-                        val parsed = LyricsUtils.parseLyrics(ytLyricsRaw).copy(areFromRemote = true)
-                        if (hasValidLyrics(parsed)) {
-                            val hasSynced = !parsed.synced.isNullOrEmpty()
-                            val ytHit = ScoredHit(
-                                provider = Providers.LYRICSPLUS,
-                                strategy = MatchStrategy.TAGS,
-                                result = ProviderResult(
-                                    title = cleanTitle,
-                                    artist = cleanArtist ?: currentSong?.displayArtist,
-                                    durationSec = null,
-                                    album = "YouTube Music",
-                                    hasSyncedLyrics = hasSynced
-                                ),
-                                confidence = ConfidenceBreakdown(
-                                    score = 0.85,
-                                    title = 1.0,
-                                    artist = 1.0,
-                                    duration = 1.0,
-                                    album = 1.0,
-                                    tier = MatchTier.REVIEW,
-                                    durationMatched = false
-                                ),
-                                inlineLyrics = ytLyricsRaw,
-                                neteaseId = null
-                            )
-                            val ytResult = LyricsSearchResult(ytHit, parsed, ytLyricsRaw)
-                            if (autoApplyBest && currentSong != null) {
-                                acceptLyricsSearchResult(ytResult, currentSong)
-                            } else {
-                                val queryLabel = listOfNotNull(cleanTitle, cleanArtist).joinToString(" ~ ")
-                                _searchUiState.value = LyricsSearchUiState.PickResult(queryLabel, listOf(ytResult))
-                            }
-                            return@launch
-                        }
-                    }
                     handleError(error)
                 }
         }
