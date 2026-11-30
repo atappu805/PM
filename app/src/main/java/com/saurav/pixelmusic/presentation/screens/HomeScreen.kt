@@ -609,6 +609,29 @@ fun HomeScreen(
                         HomeGreetingHeader(userName = userName)
                     }
 
+                    if (filteredYourMixSongs.isNotEmpty()) {
+                        item(
+                            key = "local_expressive_carousel",
+                            contentType = "local_expressive_carousel"
+                        ) {
+                            com.saurav.pixelmusic.presentation.components.LocalExpressiveCarouselSection(
+                                songs = filteredYourMixSongs,
+                                currentSongId = currentSong?.id,
+                                onSongClick = { song ->
+                                    if (usesFallbackHomeMix) {
+                                        playerViewModel.showAndPlaySongFromLibrary(song, queueName = "Picked for You")
+                                    } else {
+                                        playerViewModel.showAndPlaySong(song, filteredYourMixSongs, "Picked for You")
+                                    }
+                                },
+                                onMoreOptionsClick = { song ->
+                                    playerViewModel.selectSongForInfo(song)
+                                    showSongInfoBottomSheet = true
+                                }
+                            )
+                        }
+                    }
+
                     if (filteredYourMixSongs.isEmpty()) {
                         item(
                             key = "your_mix_placeholder",
@@ -921,14 +944,14 @@ fun HomeScreen(
                     }
                 },
                 shape = CircleShape,
-                color = headerPillColor,
+                color = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(R.drawable.rounded_settings_24),
                         contentDescription = stringResource(R.string.presentation_batch_d_open_settings_cd),
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(22.dp)
                     )
                 }
