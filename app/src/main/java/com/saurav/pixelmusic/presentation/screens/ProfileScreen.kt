@@ -504,7 +504,7 @@ fun ProfileScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 label = { Text("Your name") },
-                                placeholder = { Text("How you appear in PixelMusic & PixelJam") },
+                                placeholder = { Text("How you appear in PixelMusic") },
                                 leadingIcon = {
                                     Icon(
                                         imageVector = Icons.Rounded.Person,
@@ -537,7 +537,7 @@ fun ProfileScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "Shown on Home, Settings & PixelJam",
+                                    text = "Shown on Home & Settings",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.onSurfaceVariant,
                                     modifier = Modifier.weight(1f)
