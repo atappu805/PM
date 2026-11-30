@@ -180,10 +180,7 @@ fun PlayerInternalNavigationBar(
     val fontScale = LocalDensity.current.fontScale
     val screenWidth = configuration.screenWidthDp
 
-    // Main pill contains Home, Explore, and Library; Search is separated into the detached button.
-    val mainItems = remember(navItems) {
-        navItems.filter { it.screen.route != Screen.Search.route }.toImmutableList()
-    }
+    val mainItems = navItems
 
     val isLargeFont = fontScale > 1.25f
     val isCompactScreen = screenWidth < 400
@@ -255,8 +252,11 @@ fun PlayerInternalNavigationBar(
                         Surface(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                if (latestNavigationEnabled && latestCurrentRoute != item.screen.route) {
+                                if (!latestNavigationEnabled) return@Surface
+                                if (latestCurrentRoute != item.screen.route) {
                                     navController.navigateToTopLevelSafely(item.screen.route)
+                                } else if (item.screen.route == Screen.Search.route) {
+                                    onSearchIconDoubleTap()
                                 }
                             },
                             modifier = Modifier
@@ -309,32 +309,7 @@ fun PlayerInternalNavigationBar(
             }
         )
 
-        // Detached Search Button
-        val isSearchSelected = latestCurrentRoute == Screen.Search.route
-        Surface(
-            onClick = {
-                if (!latestNavigationEnabled) return@Surface
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                if (!isSearchSelected) {
-                    navController.navigateToTopLevelSafely(Screen.Search.route)
-                } else {
-                    onSearchIconDoubleTap()
-                }
-            },
-            modifier = Modifier.size(settingsButtonSize),
-            shape = CircleShape,
-            color = if (isSearchSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
-            contentColor = if (isSearchSelected) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onPrimaryContainer,
-            shadowElevation = 8.dp
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                Icon(
-                    painter = painterResource(id = R.drawable.rounded_search_24),
-                    contentDescription = "Search",
-                    modifier = Modifier.size(itemIconSize)
-                )
-            }
-        }
+
     }
 }
 

@@ -340,7 +340,7 @@ fun SongInfoBottomSheet(
                                             ) {
                                                 MediumExtendedFloatingActionButton(
                                                     modifier = Modifier
-                                                        .weight(0.5f)
+                                                        .weight(0.75f)
                                                         .fillMaxHeight(),
                                                     onClick = { smoothDismiss { onPlaySong() } },
                                                     elevation = FloatingActionButtonDefaults.elevation(0.dp),
@@ -376,51 +376,7 @@ fun SongInfoBottomSheet(
                                                     )
                                                 }
 
-                                                FilledTonalIconButton(
-                                                    modifier = Modifier
-                                                        .weight(0.25f)
-                                                        .fillMaxHeight(),
-                                                    onClick = {
-                                                        try {
-                                                            val link = "https://github.com/atappu805/PM"
 
-                                                            // Copy to clipboard
-                                                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                                            val clip = ClipData.newPlainText("GitHub Link", link)
-                                                            clipboard.setPrimaryClip(clip)
-                                                            Toast.makeText(
-                                                                context,
-                                                                "App link copied to clipboard",
-                                                                Toast.LENGTH_SHORT
-                                                            ).show()
-
-                                                            // Share the text link
-                                                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                                                type = "text/plain"
-                                                                putExtra(Intent.EXTRA_TEXT, "${song.title} — ${song.displayArtist}\n🎵 $link")
-                                                            }
-                                                            context.startActivity(
-                                                                Intent.createChooser(
-                                                                    shareIntent,
-                                                                    context.getString(R.string.song_info_share_chooser_title)
-                                                                )
-                                                            )
-                                                        } catch (e: Exception) {
-                                                            Toast.makeText(
-                                                                context,
-                                                                context.getString(R.string.error_share_song_format, e.localizedMessage ?: ""),
-                                                                Toast.LENGTH_LONG
-                                                            ).show()
-                                                        }
-                                                    },
-                                                    shape = CircleShape
-                                                ) {
-                                                    Icon(
-                                                        modifier = Modifier.size(FloatingActionButtonDefaults.LargeIconSize),
-                                                        imageVector = Icons.Rounded.Share,
-                                                        contentDescription = stringResource(R.string.cd_share_song_file)
-                                                    )
-                                                }
                                             }
                                         }
                                         run {
@@ -536,82 +492,7 @@ fun SongInfoBottomSheet(
                                             }
                                         }
 
-                                        val interestedIds by playerViewModel.interestedSongIds.collectAsStateWithLifecycle()
-                                        val notInterestedIds by playerViewModel.notInterestedSongIds.collectAsStateWithLifecycle()
-                                        val isInterested = song.id in interestedIds
-                                        val isNotInterested = song.id in notInterestedIds
 
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(IntrinsicSize.Min),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            FilledTonalButton(
-                                                modifier = Modifier
-                                                    .weight(0.5f)
-                                                    .heightIn(min = 66.dp),
-                                                colors = ButtonDefaults.filledTonalButtonColors(
-                                                    containerColor = if (isInterested) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                                    contentColor = if (isInterested) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                                ),
-                                                shape = CircleShape,
-                                                onClick = {
-                                                    if (isInterested) {
-                                                        playerViewModel.clearSongInterest(song.id)
-                                                        Toast.show(context, R.string.toast_interest_cleared)
-                                                    } else {
-                                                        playerViewModel.markSongInterested(song)
-                                                        Toast.show(context, R.string.toast_marked_interested, type = PixelToastType.FAVORITE)
-                                                    }
-                                                    smoothDismiss(null)
-                                                }
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.ThumbUp,
-                                                    contentDescription = stringResource(R.string.action_interested)
-                                                )
-                                                Spacer(Modifier.width(8.dp))
-                                                Text(
-                                                    stringResource(R.string.action_interested),
-                                                    fontFamily = GoogleSansRounded,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            }
-
-                                            FilledTonalButton(
-                                                modifier = Modifier
-                                                    .weight(0.5f)
-                                                    .heightIn(min = 66.dp),
-                                                colors = ButtonDefaults.filledTonalButtonColors(
-                                                    containerColor = if (isNotInterested) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                                    contentColor = if (isNotInterested) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                                ),
-                                                shape = CircleShape,
-                                                onClick = {
-                                                    if (isNotInterested) {
-                                                        playerViewModel.clearSongInterest(song.id)
-                                                        Toast.show(context, R.string.toast_interest_cleared)
-                                                    } else {
-                                                        playerViewModel.markSongNotInterested(song)
-                                                        Toast.show(context, R.string.toast_marked_not_interested)
-                                                    }
-                                                    smoothDismiss(null)
-                                                }
-                                            ) {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.rounded_thumb_down_24),
-                                                    contentDescription = stringResource(R.string.action_not_interested)
-                                                )
-                                                Spacer(Modifier.width(8.dp))
-                                                Text(
-                                                    stringResource(R.string.action_not_interested),
-                                                    fontFamily = GoogleSansRounded,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            }
-                                        }
 
 
 

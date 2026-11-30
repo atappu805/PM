@@ -36,7 +36,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import com.saurav.pixelmusic.data.model.Song
 import com.saurav.pixelmusic.presentation.components.HomeShuffleFab
-import com.saurav.pixelmusic.presentation.components.MusicRecognitionOverlay
+
 import com.saurav.pixelmusic.presentation.components.PixelToastHost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -831,7 +831,8 @@ class MainActivity : ComponentActivity() {
         val commonNavItems = remember {
             persistentListOf(
                 BottomNavItem("Home", R.drawable.rounded_home_24, R.drawable.home_24_rounded_filled, Screen.Home),
-                BottomNavItem("Library", R.drawable.rounded_library_music_24, R.drawable.round_library_music_24, Screen.Library)
+                BottomNavItem("Library", R.drawable.rounded_library_music_24, R.drawable.round_library_music_24, Screen.Library),
+                BottomNavItem("Search", R.drawable.rounded_search_24, R.drawable.rounded_search_24, Screen.Search)
             )
         }
         val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -966,7 +967,7 @@ class MainActivity : ComponentActivity() {
             mutableStateOf(PlayStoreAnnouncementDefaults.localizedTemplate(context))
         }
         var showPlayStoreAnnouncement by remember { mutableStateOf(false) }
-        var showRecognitionDialog by remember { mutableStateOf(false) }
+
 
         LaunchedEffect(Unit) {
             if (PlayStoreAnnouncementDefaults.LOCAL_PREVIEW_ENABLED) {
@@ -1404,8 +1405,8 @@ class MainActivity : ComponentActivity() {
                                         playerViewModel.playRandomSong()
                                     }
                                 },
-                                onSwipeUp = { showRecognitionDialog = true },
-                                onListenTogetherClick = { }
+                                onSwipeUp = null,
+                                onListenTogetherClick = null
                             )
                         }
 
@@ -1501,20 +1502,7 @@ class MainActivity : ComponentActivity() {
                 }
                     }
 
-                // 3. Full-screen Music Recognition Overlay rendered above Scaffold & bottom navigation bar
-                AnimatedVisibility(
-                    visible = showRecognitionDialog,
-                    enter = fadeIn(animationSpec = tween(300, easing = FastOutSlowInEasing)),
-                    exit = fadeOut(animationSpec = tween(300, easing = FastOutSlowInEasing))
-                ) {
-                    MusicRecognitionOverlay(
-                        isExternalWindow = false,
-                        onDismiss = { showRecognitionDialog = false },
-                        onPlayMusic = { _ ->
-                            showRecognitionDialog = false
-                        }
-                    )
-                }
+
 
                 // 4. Global Material You Expressive Toast Pill overlay above all screens & sheets
                 PixelToastHost()

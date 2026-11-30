@@ -130,12 +130,7 @@ object SettingsSearchCatalog {
         SearchableSetting("Show queue history", "Show previously played songs in the queue sheet",
             listOf("queue", "history", "played", "previous", "songs", "list"),
             SettingsCategory.PLAYBACK, Screen.SettingsCategory.createRoute(SettingsCategory.PLAYBACK.id)),
-        SearchableSetting("WiFi Album Art Quality", "Resolution for downloading and displaying album covers on WiFi",
-            listOf("album art", "quality", "wifi", "resolution", "cover", "visual"),
-            SettingsCategory.PLAYBACK, Screen.SettingsCategory.createRoute(SettingsCategory.PLAYBACK.id)),
-        SearchableSetting("Mobile Album Art Quality", "Resolution for downloading and displaying album covers on metered networks",
-            listOf("album art", "quality", "mobile", "cellular", "data", "resolution", "visual"),
-            SettingsCategory.PLAYBACK, Screen.SettingsCategory.createRoute(SettingsCategory.PLAYBACK.id)),
+
 
         // ─── Audio FX (Equalizer, AutoEQ, 3D Sims, 8D Audio, Effects & Output) ────
         SearchableSetting("Audio FX", "Parametric EQ, AutoEQ, 3D Sims, 8D Audio, reverb, loudness, and output controls",
@@ -226,12 +221,7 @@ object SettingsSearchCatalog {
         SearchableSetting("Album Art Cache Limit", "Maximum disk space used for album artwork cache",
             listOf("album art", "cache", "limit", "storage", "size", "disk"),
             SettingsCategory.LIBRARY, Screen.SettingsCategory.createRoute(SettingsCategory.LIBRARY.id)),
-        SearchableSetting("Refresh Library", "Run a full rescan or rebuild the music library database from scratch",
-            listOf("rescan", "refresh", "library", "sync", "scan", "index", "rebuild", "database"),
-            SettingsCategory.LIBRARY, Screen.SettingsCategory.createRoute(SettingsCategory.LIBRARY.id)),
-        SearchableSetting("Auto-scan .lrc files", "Automatically scan and assign local .lrc lyrics files during library sync",
-            listOf("lyrics", "lrc", "auto scan", "subtitles", "local"),
-            SettingsCategory.LIBRARY, Screen.SettingsCategory.createRoute(SettingsCategory.LIBRARY.id)),
+
 
         // ─── AI Integration ─────────────────────────────────────────────────────────
         SearchableSetting("Provider", "Choose your AI provider (Gemini, DeepSeek, Groq, Mistral, NVIDIA, Kimi, GLM, OpenAI, OpenRouter)",
@@ -273,9 +263,7 @@ object SettingsSearchCatalog {
             SettingsCategory.DEVELOPER, Screen.FeatureCompatibility.route),
 
         // ─── Developer & Experimental ───────────────────────────────────────────────
-        SearchableSetting("Rescan library", "Scan local storage for new or updated audio files",
-            listOf("rescan", "rescan library", "scan", "refresh", "storage", "audio files", "developer"),
-            SettingsCategory.DEVELOPER, Screen.SettingsCategory.createRoute(SettingsCategory.DEVELOPER.id)),
+
         SearchableSetting("Test Setup Flow", "Re-launch the onboarding and initial setup flow",
             listOf("setup", "onboarding", "welcome", "test setup", "wizard", "developer"),
             SettingsCategory.DEVELOPER, Screen.SettingsCategory.createRoute(SettingsCategory.DEVELOPER.id)),

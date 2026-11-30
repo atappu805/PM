@@ -230,11 +230,7 @@ fun SettingsCategoryScreen(
 
     // Local State
     var showExplorerSheet by remember { mutableStateOf(false) }
-    var refreshRequested by remember { mutableStateOf(false) }
-    var syncRequestObservedRunning by remember { mutableStateOf(false) }
-    var syncIndicatorLabel by remember { mutableStateOf<String?>(null) }
     var showClearLyricsDialog by remember { mutableStateOf(false) }
-    var showRebuildDatabaseWarning by remember { mutableStateOf(false) }
     var showRegenerateDailyMixDialog by remember { mutableStateOf(false) }
     var showRegenerateStatsDialog by remember { mutableStateOf(false) }
     var showRegenerateAllPalettesDialog by remember { mutableStateOf(false) }
@@ -296,17 +292,7 @@ fun SettingsCategoryScreen(
         }
     }
 
-    LaunchedEffect(isSyncing, refreshRequested) {
-        if (!refreshRequested) return@LaunchedEffect
-        if (isSyncing) {
-            syncRequestObservedRunning = true
-        } else if (syncRequestObservedRunning) {
-            Toast.makeText(context, context.getString(R.string.toast_library_sync_finished), Toast.LENGTH_SHORT).show()
-            refreshRequested = false
-            syncRequestObservedRunning = false
-            syncIndicatorLabel = null
-        }
-    }
+
 
     var showPaletteRegenerateSheet by remember { mutableStateOf(false) }
     var isPaletteRegenerateRunning by remember { mutableStateOf(false) }
@@ -510,34 +496,7 @@ fun SettingsCategoryScreen(
                                     )
                                 }
 
-                                SettingsSubsection(title = stringResource(R.string.setcat_sync_scanning)) {
-                                    RefreshLibraryItem(
-                                        isSyncing = isSyncing,
-                                        syncProgress = syncProgress,
-                                        activeOperationLabel = if (isSyncing) syncIndicatorLabel else null,
-                                        onFullSync = {
-                                            if (isSyncing) return@RefreshLibraryItem
-                                            refreshRequested = true
-                                            syncRequestObservedRunning = false
-                                            syncIndicatorLabel = context.getString(R.string.setcat_sync_full_rescan_label)
-                                            Toast.makeText(context, context.getString(R.string.toast_full_rescan_started), Toast.LENGTH_SHORT).show()
-                                            settingsViewModel.fullSyncLibrary()
-                                        },
-                                        onRebuild = {
-                                            if (isSyncing) return@RefreshLibraryItem
-                                            showRebuildDatabaseWarning = true
-                                        }
-                                    )
-                                    SwitchSettingItem(
-                                        title = stringResource(R.string.setcat_auto_scan_lrc_title),
-                                        subtitle = stringResource(R.string.setcat_auto_scan_lrc_subtitle),
-                                        checked = uiState.autoScanLrcFiles,
-                                        onCheckedChange = { settingsViewModel.setAutoScanLrcFiles(it) },
-                                        leadingIcon = {
-                                            Icon(painterResource(R.drawable.rounded_folder_24), null, tint = MaterialTheme.colorScheme.secondary)
-                                        }
-                                    )
-                                }
+
                             }
 
                             SettingsCategory.APPEARANCE -> {
@@ -1194,40 +1153,7 @@ fun SettingsCategoryScreen(
 
 
 
-                                SettingsSubsection(
-                                    title = stringResource(R.string.presentation_batch_f_exp_visual_quality)
-                                ) {
-                                    ThemeSelectorItem(
-                                        label = stringResource(R.string.setcat_album_art_quality_wifi_title),
-                                        description = stringResource(R.string.setcat_album_art_quality_wifi_desc),
-                                        options = mapOf(
-                                            AlbumArtQuality.LOW.name to stringResource(R.string.presentation_batch_f_album_art_quality_low_line),
-                                            AlbumArtQuality.HIGH.name to stringResource(R.string.presentation_batch_f_album_art_quality_high_line)
-                                        ),
-                                        selectedKey = uiState.albumArtQuality.name,
-                                        onSelectionChanged = { key ->
-                                            settingsViewModel.setAlbumArtQuality(AlbumArtQuality.valueOf(key))
-                                        },
-                                        leadingIcon = {
-                                            Icon(painterResource(R.drawable.rounded_wifi_24), null, tint = MaterialTheme.colorScheme.secondary)
-                                        }
-                                    )
-                                    ThemeSelectorItem(
-                                        label = stringResource(R.string.setcat_album_art_quality_mobile_title),
-                                        description = stringResource(R.string.setcat_album_art_quality_mobile_desc),
-                                        options = mapOf(
-                                            AlbumArtQuality.LOW.name to stringResource(R.string.presentation_batch_f_album_art_quality_low_line),
-                                            AlbumArtQuality.HIGH.name to stringResource(R.string.presentation_batch_f_album_art_quality_high_line)
-                                        ),
-                                        selectedKey = uiState.albumArtQualityMobile.name,
-                                        onSelectionChanged = { key ->
-                                            settingsViewModel.setAlbumArtQualityMobile(AlbumArtQuality.valueOf(key))
-                                        },
-                                        leadingIcon = {
-                                            Icon(painterResource(R.drawable.rounded_mobile_speaker_24), null, tint = MaterialTheme.colorScheme.secondary)
-                                        }
-                                    )
-                                }
+
 
                                 SettingsSubsection(title = "Queue Settings") {
                                     SwitchSettingItem(
@@ -1534,23 +1460,7 @@ fun SettingsCategoryScreen(
                             }
 
                             SettingsCategory.DEVELOPER -> {
-                                SettingsSubsection(title = "Library") {
-                                    SettingsItem(
-                                        title = "Rescan library",
-                                        subtitle = "Scan local storage for new or updated audio files",
-                                        leadingIcon = {
-                                            Icon(
-                                                painter = painterResource(R.drawable.rounded_sync_24),
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.secondary
-                                            )
-                                        },
-                                        onClick = {
-                                            settingsViewModel.refreshLibrary()
-                                            Toast.makeText(context, "Scanning library…", Toast.LENGTH_SHORT).show()
-                                        }
-                                    )
-                                }
+
 
                                 SettingsSubsection(title = stringResource(R.string.setcat_experiments)) {
                                     SettingsItem(
@@ -1970,34 +1880,7 @@ fun SettingsCategoryScreen(
         )
     }
 
-    if (showRebuildDatabaseWarning) {
-        AlertDialog(
-            icon = { Icon(Icons.Outlined.Warning, null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text(stringResource(R.string.dialog_rebuild_database_title)) },
-            text = { Text(stringResource(R.string.dialog_rebuild_database_message)) },
-            onDismissRequest = { showRebuildDatabaseWarning = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showRebuildDatabaseWarning = false
-                        refreshRequested = true
-                        syncRequestObservedRunning = false
-                        syncIndicatorLabel = context.getString(R.string.sync_indicator_rebuilding)
-                        Toast.makeText(context, context.getString(R.string.toast_rebuilding_database), Toast.LENGTH_SHORT).show()
-                        settingsViewModel.rebuildDatabase()
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text(stringResource(R.string.rebuild))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRebuildDatabaseWarning = false }) {
-                    Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        )
-    }
+
 
     if (showRegenerateDailyMixDialog) {
         AlertDialog(

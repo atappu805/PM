@@ -52,6 +52,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -130,9 +131,7 @@ import com.saurav.pixelmusic.presentation.components.BetaInfoBottomSheet
 import com.saurav.pixelmusic.presentation.components.ChangelogBottomSheet
 import com.saurav.pixelmusic.presentation.components.DailyMixSection
 import com.saurav.pixelmusic.presentation.components.HomeOptionsBottomSheet
-import com.saurav.pixelmusic.presentation.components.HomeShuffleFab
 import com.saurav.pixelmusic.presentation.components.MiniPlayerHeight
-import com.saurav.pixelmusic.presentation.components.MusicRecognitionOverlay
 import androidx.compose.foundation.layout.navigationBars
 import com.saurav.pixelmusic.presentation.components.RecentlyPlayedSection
 import com.saurav.pixelmusic.presentation.components.SongInfoBottomSheet
@@ -295,7 +294,6 @@ fun HomeScreen(
     var showOptionsBottomSheet by remember { mutableStateOf(false) }
     var showChangelogBottomSheet by remember { mutableStateOf(false) }
     var showBetaInfoBottomSheet by remember { mutableStateOf(false) }
-    var showRecognitionDialog by remember { mutableStateOf(false) }
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val betaSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val scope = rememberCoroutineScope()
@@ -917,10 +915,6 @@ fun HomeScreen(
                 }
             }
 
-            val homeAvatarName = userName ?: settingsUiState.ytUsername.ifBlank { "Guest" }
-            val homeAvatarSpec = settingsUiState.userProfile.effectiveLocalAvatar(
-                if (settingsUiState.ytUsername.isNotEmpty()) settingsUiState.ytAvatarUrl else ""
-            )
             Surface(
                 onClick = {
                     if (homeTitleAlpha > 0.05f) {
@@ -932,12 +926,11 @@ fun HomeScreen(
                 modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    com.saurav.pixelmusic.presentation.components.ProfileAvatar(
-                        avatarSpec = homeAvatarSpec,
-                        displayName = homeAvatarName,
-                        size = 40.dp,
-                        cacheKey = settingsUiState.userProfile.updatedAt,
-                        fallbackInitial = "G"
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = "Settings",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
