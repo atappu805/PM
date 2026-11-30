@@ -8,8 +8,6 @@ import com.saurav.pixelmusic.data.model.ProfileAvatarCatalog
 import com.saurav.pixelmusic.data.model.UserProfile
 import com.saurav.pixelmusic.data.preferences.ProfilePhotoHelper
 import com.saurav.pixelmusic.data.preferences.UserPreferencesRepository
-import com.saurav.pixelmusic.data.remote.youtube.DatastoreRepository
-import com.saurav.pixelmusic.data.session.PixelJamManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,8 +36,6 @@ data class ProfileScreenUiState(
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val youtubeDatastoreRepository: DatastoreRepository,
-    private val pixelJamManager: PixelJamManager,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -48,15 +44,13 @@ class ProfileViewModel @Inject constructor(
 
     val uiState: StateFlow<ProfileScreenUiState> = combine(
         userPreferencesRepository.userProfileFlow,
-        youtubeDatastoreRepository.ytUsername,
-        youtubeDatastoreRepository.ytAvatarUrl,
         _isSavingPhoto,
         _statusMessage
-    ) { profile, ytUser, ytAvatar, saving, message ->
+    ) { profile, saving, message ->
         ProfileScreenUiState(
             profile = profile,
-            ytUsername = ytUser,
-            ytAvatarUrl = ytAvatar,
+            ytUsername = "",
+            ytAvatarUrl = "",
             isSavingPhoto = saving,
             statusMessage = message
         )
@@ -70,9 +64,6 @@ class ProfileViewModel @Inject constructor(
         val clean = name.trim().take(32)
         viewModelScope.launch {
             userPreferencesRepository.setProfileDisplayName(clean)
-            if (clean.isNotBlank()) {
-                pixelJamManager.saveDisplayName(clean)
-            }
         }
     }
 

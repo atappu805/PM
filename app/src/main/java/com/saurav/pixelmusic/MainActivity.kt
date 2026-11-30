@@ -35,9 +35,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import com.saurav.pixelmusic.data.model.Song
-import com.saurav.pixelmusic.data.remote.youtube.toNativeSong
-import saurav.shru.pixelmusic.innertube.YouTube
-import saurav.shru.pixelmusic.innertube.models.SongItem
 import com.saurav.pixelmusic.presentation.components.HomeShuffleFab
 import com.saurav.pixelmusic.presentation.components.MusicRecognitionOverlay
 import com.saurav.pixelmusic.presentation.components.PixelToastHost
@@ -229,8 +226,6 @@ class MainActivity : ComponentActivity() {
     lateinit var themePreferencesRepository: ThemePreferencesRepository
     @Inject
     lateinit var syncManager: SyncManager
-    @Inject
-    lateinit var datastoreRepository: com.saurav.pixelmusic.data.remote.youtube.DatastoreRepository
     // For handling shortcut navigation - using StateFlow so composables can observe changes
     private val _pendingPlaylistNavigation = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     private val _pendingRouteNavigation = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
@@ -454,17 +449,6 @@ class MainActivity : ComponentActivity() {
                                             }
                                         )
                                     }
-                                    composable(
-                                        route = Screen.YoutubeAuth.route,
-                                        arguments = listOf(navArgument("addAccount") {
-                                            type = NavType.BoolType
-                                            defaultValue = false
-                                        })
-                                    ) {
-                                        com.saurav.pixelmusic.presentation.screens.youtube.AuthScreen(
-                                            onBack = { setupNavController.popBackStack() }
-                                        )
-                                    }
                                 }
                             } else {
                                 MainAppContent(playerViewModel, mainViewModel)
@@ -555,37 +539,10 @@ class MainActivity : ComponentActivity() {
                 playerViewModel.showPlayer()
             }
 
-            // Handle YouTube Share Intent (Sharing from YT/YT Music app)
-            intent.action == android.content.Intent.ACTION_SEND && intent.type == "text/plain" -> {
-                val sharedText = intent.getStringExtra(android.content.Intent.EXTRA_TEXT)
-                if (sharedText != null && sharedText.contains("youtu")) {
-                    val url = sharedText.split("\\s+".toRegex()).firstOrNull { it.contains("youtu") }
-                    if (url != null) {
-                        extractYoutubeVideoId(url)?.let { videoId ->
-                            val endpoint = saurav.shru.pixelmusic.innertube.models.WatchEndpoint(
-                                videoId = videoId,
-                                playlistId = "RDAMVM$videoId"
-                            )
-                            playerViewModel.playRadio(endpoint, "Shared from YouTube")
-                            playerViewModel.showPlayer()
-                        }
-                    }
-                }
-                clearExternalIntentPayload(intent)
-            }
-
             intent.action == android.content.Intent.ACTION_VIEW && intent.data != null -> {
                 intent.data?.let { uri ->
                     if (uri.scheme == "pixelmusic") {
-                        if (uri.host == "jam" || uri.path?.contains("jam") == true ||
-                            uri.host == "listen_together" || uri.path?.contains("listen_together") == true
-                        ) {
-                            val roomCode = uri.getQueryParameter("code") ?: uri.getQueryParameter("room")
-                            if (!roomCode.isNullOrBlank()) {
-                                playerViewModel.setPendingPixelJamCode(roomCode)
-                            }
-                            playerViewModel.openPixelJamSheet()
-                        } else if (uri.host == "update_download" || uri.path?.contains("update_download") == true) {
+                        if (uri.host == "update_download" || uri.path?.contains("update_download") == true) {
                             com.saurav.pixelmusic.utils.InAppUpdater.requestOpenUpdateSheet()
                         }
                     } else {
@@ -701,20 +658,6 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Returns true if the MIME type or file name indicates an M3U/M3U8 playlist. */
-    private fun extractYoutubeVideoId(text: String): String? {
-        val url = text.split("\\s+".toRegex()).firstOrNull { it.contains("youtu") } ?: text
-        return try {
-            when {
-                url.contains("youtu.be/") -> url.substringAfter("youtu.be/").substringBefore("?").substringBefore("/").substringBefore("&")
-                url.contains("watch?v=") -> url.substringAfter("watch?v=").substringBefore("&").substringBefore("#")
-                url.contains("shorts/") -> url.substringAfter("shorts/").substringBefore("?").substringBefore("/").substringBefore("&")
-                else -> null
-            }
-        } catch (e: Exception) {
-            null
-        }
-    }
-    
     private fun isM3uMimeOrExtension(mimeType: String?, fileName: String?): Boolean {
         val m3uMimeTypes = setOf(
             "audio/x-mpegurl",
@@ -888,7 +831,6 @@ class MainActivity : ComponentActivity() {
         val commonNavItems = remember {
             persistentListOf(
                 BottomNavItem("Home", R.drawable.rounded_home_24, R.drawable.home_24_rounded_filled, Screen.Home),
-                BottomNavItem("Explore", R.drawable.rounded_album_24, R.drawable.rounded_album_24, Screen.Explore),
                 BottomNavItem("Library", R.drawable.rounded_library_music_24, R.drawable.round_library_music_24, Screen.Library)
             )
         }
@@ -905,7 +847,6 @@ class MainActivity : ComponentActivity() {
         val mainRoutesWithNavigationBar = remember {
             setOf(
                 Screen.Home.route,
-                Screen.Explore.route,
                 Screen.Search.route,
                 Screen.Library.route
             )
@@ -1097,13 +1038,11 @@ class MainActivity : ComponentActivity() {
                     val railUserProfile by userPreferencesRepository.userProfileFlow.collectAsStateWithLifecycle(
                         initialValue = com.saurav.pixelmusic.data.model.UserProfile()
                     )
-                    val railYtUsername by datastoreRepository.ytUsername.collectAsStateWithLifecycle(initialValue = "")
-                    val railYtAvatarUrl by datastoreRepository.ytAvatarUrl.collectAsStateWithLifecycle(initialValue = "")
-                    val railAvatarName = remember(railUserProfile.displayName, railYtUsername) {
-                        railUserProfile.displayName.trim().ifEmpty { railYtUsername.ifBlank { "Guest" } }
+                    val railAvatarName = remember(railUserProfile.displayName) {
+                        railUserProfile.displayName.trim().ifEmpty { "Guest" }
                     }
-                    val railAvatarSpec = remember(railUserProfile, railYtUsername, railYtAvatarUrl) {
-                        railUserProfile.effectiveLocalAvatar(if (railYtUsername.isNotEmpty()) railYtAvatarUrl else "")
+                    val railAvatarSpec = remember(railUserProfile) {
+                        railUserProfile.effectiveLocalAvatar("")
                     }
                     val onRailProfileClick: () -> Unit = remember(navController) {
                         {
@@ -1431,10 +1370,9 @@ class MainActivity : ComponentActivity() {
                             isNavBarHidden = isNavBarEffectivelyHidden
                         )
 
-                        val isHomeOrExploreRoute = currentRoute == Screen.Home.route ||
-                            currentRoute == Screen.Explore.route
+                        val isHomeRoute = currentRoute == Screen.Home.route
                         val isFabVisible by remember(currentRoute, isSearchBarActive, isExpandedOrExpanding) {
-                            derivedStateOf { isHomeOrExploreRoute && !isSearchBarActive && !isExpandedOrExpanding }
+                            derivedStateOf { isHomeRoute && !isSearchBarActive && !isExpandedOrExpanding }
                         }
                         androidx.compose.animation.AnimatedVisibility(
                             visible = isFabVisible,
@@ -1446,36 +1384,28 @@ class MainActivity : ComponentActivity() {
                                     alpha = (1f - playerViewModel.playerContentExpansionFraction.value * 3f).coerceIn(0f, 1f)
                                 }
                         ) {
-                            val isExplore = currentRoute == Screen.Explore.route
                             val currentSong by remember {
                                 playerViewModel.stablePlayerState
                                     .map { it.currentSong }
                                     .distinctUntilChanged()
                             }.collectAsStateWithLifecycle(initialValue = null)
 
-                            val pjUiState by playerViewModel.pixelJamUiState.collectAsStateWithLifecycle()
-                            val isLtActive = pjUiState is com.saurav.pixelmusic.data.session.PixelJamUiState.InRoom
-
                             HomeShuffleFab(
                                 isShuffleEnabled = false,
                                 isPlayerActive = currentSong != null,
                                 baseBottomOffset = innerPadding.calculateBottomPadding(),
-                                isExploreMode = isExplore,
-                                isSessionActive = isLtActive,
+                                isExploreMode = false,
+                                isSessionActive = false,
                                 onClick = {
-                                    if (isExplore) {
-                                        navController.navigateSafely(Screen.SmartMix.route)
+                                    val yourMix = playerViewModel.yourMixSongs.value
+                                    if (yourMix.isNotEmpty()) {
+                                        playerViewModel.playSongsShuffled(yourMix, "Your Mix")
                                     } else {
-                                        val yourMix = playerViewModel.yourMixSongs.value
-                                        if (yourMix.isNotEmpty()) {
-                                            playerViewModel.playSongsShuffled(yourMix, "Your Mix")
-                                        } else {
-                                            playerViewModel.playRandomSong()
-                                        }
+                                        playerViewModel.playRandomSong()
                                     }
                                 },
                                 onSwipeUp = { showRecognitionDialog = true },
-                                onListenTogetherClick = { playerViewModel.openPixelJamSheet() }
+                                onListenTogetherClick = { }
                             )
                         }
 
