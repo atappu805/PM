@@ -375,9 +375,7 @@ fun PlayerInternalNavigationRail(
         route == Screen.Settings.route ||
             route.startsWith("settings") ||
             route == Screen.Profile.route ||
-            route == Screen.Accounts.route ||
             route == Screen.About.route ||
-            route == Screen.PixelJamSettings.route ||
             route == Screen.PaletteStyle.route ||
             route == Screen.NavBarCrRad.route ||
             route == Screen.Experimental.route ||

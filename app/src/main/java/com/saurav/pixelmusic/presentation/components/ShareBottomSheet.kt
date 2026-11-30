@@ -1592,7 +1592,7 @@ private fun ShareableCard(
             ShareThemeStyle.BLURRED_ARTWORK -> {
                 Box(modifier = Modifier.fillMaxSize()) {
                     SmartImage(
-                        model = com.saurav.pixelmusic.data.remote.youtube.YoutubeHelper.getHighResThumbnailUrl(song.albumArtUriString) ?: song.albumArtUriString,
+                        model = song.albumArtUriString,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         targetSize = Size.ORIGINAL,
@@ -1617,7 +1617,7 @@ private fun ShareableCard(
             ShareThemeStyle.ARTWORK_CLEAN -> {
                 Box(modifier = Modifier.fillMaxSize()) {
                     SmartImage(
-                        model = com.saurav.pixelmusic.data.remote.youtube.YoutubeHelper.getHighResThumbnailUrl(song.albumArtUriString) ?: song.albumArtUriString,
+                        model = song.albumArtUriString,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         targetSize = Size.ORIGINAL,
@@ -1860,7 +1860,7 @@ private fun SongMiniCard(
             contentAlignment = Alignment.Center
         ) {
             SmartImage(
-                model = com.saurav.pixelmusic.data.remote.youtube.YoutubeHelper.getHighResThumbnailUrl(song.albumArtUriString) ?: song.albumArtUriString,
+                model = song.albumArtUriString,
                 contentDescription = "Tap to change shape",
                 contentScale = ContentScale.Crop,
                 targetSize = Size.ORIGINAL,

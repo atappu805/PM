@@ -1637,9 +1637,6 @@ fun FullPlayerContent(
                     )
                 }
 
-                val pjUiState by playerViewModel.pixelJamUiState.collectAsStateWithLifecycle()
-                val ltActive = pjUiState is com.saurav.pixelmusic.data.session.PixelJamUiState.InRoom
-
                 Row(
                     modifier = Modifier.padding(end = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1691,29 +1688,7 @@ fun FullPlayerContent(
                         }
                     }
 
-                    // 2. PixelJam Button (Expressive rounded square matching Cast & Queue)
-                    Box(
-                        modifier = Modifier
-                            .size(width = 44.dp, height = 48.dp)
-                            .clip(topLtShape)
-                            .background(
-                                if (ltActive) MaterialTheme.colorScheme.primary else topBarButtonBg,
-                                topLtShape
-                            )
-                            .clickable(enabled = !aodVisible) {
-                                playerViewModel.openPixelJamSheet()
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.rounded_group_24),
-                            contentDescription = stringResource(R.string.pixeljam),
-                            tint = if (ltActive) MaterialTheme.colorScheme.onPrimary else topBarIconColor,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    // 3. Queue Button (D shape D)
+                    // 2. Queue Button (D shape D)
                     Box(
                         modifier = Modifier
                             .size(width = 44.dp, height = 48.dp)
@@ -2075,37 +2050,6 @@ fun FullPlayerContent(
                             }
 
                             // Material You Expressive Separated Action Cards
-                            val isLocalDeviceFile = remember(song.id, song.path, song.contentUriString) {
-                                (!song.contentUriString.startsWith("youtube://", ignoreCase = true) &&
-                                    !song.contentUriString.startsWith("http://", ignoreCase = true) &&
-                                    !song.contentUriString.startsWith("https://", ignoreCase = true)) ||
-                                    (song.path.isNotBlank() && java.io.File(song.path).exists())
-                            }
-                            var isDownloaded by remember(song.id, isLocalDeviceFile) { mutableStateOf(isLocalDeviceFile) }
-                            val activeDownloadProgress by com.saurav.pixelmusic.utils.SongDownloader.activeDownloadProgress.collectAsStateWithLifecycle()
-                            val downloadNotificationId = remember(song.id, song.youtubeId) { (song.youtubeId ?: song.id).hashCode() }
-                            val downloadProgress = activeDownloadProgress[downloadNotificationId]
-                            val isDownloading = downloadProgress != null
-                            val animatedDownloadProgress by animateFloatAsState(
-                                targetValue = (downloadProgress ?: 0f).coerceAtLeast(0f),
-                                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
-                                label = "SongDownloadProgress"
-                            )
-                            LaunchedEffect(song.id, song.path, song.contentUriString) {
-                                if (isLocalDeviceFile) {
-                                    isDownloaded = true
-                                } else {
-                                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                        val musicDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC)
-                                        val pixelMusicDir = java.io.File(musicDir, "PixelMusic")
-                                        val cleanTitle = song.title.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-                                        val cleanArtist = song.displayArtist.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-                                        val targetFile = java.io.File(pixelMusicDir, "$cleanTitle - $cleanArtist.m4a")
-                                        isDownloaded = targetFile.exists()
-                                    }
-                                }
-                            }
-
                             val topCardShape = remember { RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 4.dp, bottomEnd = 4.dp) }
                             val middleCardShape = remember { RoundedCornerShape(4.dp) }
                             val bottomCardShape = remember { RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp) }
@@ -2138,79 +2082,7 @@ fun FullPlayerContent(
                                     )
                                 }
 
-                                // Card 2: Download
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = middleCardShape,
-                                    color = cardColor,
-                                    tonalElevation = 0.dp,
-                                    shadowElevation = 0.dp
-                                ) {
-                                    SongActionRow(
-                                        painter = if (isDownloaded) rememberVectorPainter(Icons.Rounded.CheckCircle) else painterResource(R.drawable.rounded_download_24),
-                                        title = when {
-                                            isDownloaded -> "Downloaded"
-                                            isDownloading && downloadProgress >= 0f -> "Downloading · ${(animatedDownloadProgress * 100).toInt()}%"
-                                            isDownloading -> "Downloading…"
-                                            else -> "Download"
-                                        },
-                                        subtitle = when {
-                                            isDownloaded -> "Saved to device storage"
-                                            isDownloading && downloadProgress >= 0f -> "Downloading song · ${(animatedDownloadProgress * 100).toInt()}% complete"
-                                            isDownloading -> "Preparing audio download…"
-                                            else -> null
-                                        },
-                                        iconTint = if (isDownloaded) LocalMaterialTheme.current.onPrimaryContainer else defaultIconTint,
-                                        iconBgColor = if (isDownloaded) LocalMaterialTheme.current.primaryContainer else defaultIconBg,
-                                        trailingContent = if (isDownloading) {
-                                            {
-                                                if (downloadProgress < 0f) {
-                                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.5.dp)
-                                                } else {
-                                                    CircularProgressIndicator(
-                                                        progress = { animatedDownloadProgress },
-                                                        modifier = Modifier.size(24.dp),
-                                                        strokeWidth = 2.5.dp,
-                                                        trackColor = LocalMaterialTheme.current.onSurface.copy(alpha = 0.10f)
-                                                    )
-                                                }
-                                            }
-                                        } else null,
-                                        onClick = {
-                                            if (isLocalDeviceFile || isDownloaded) {
-                                                com.saurav.pixelmusic.presentation.components.PixelToast.show(context, "Already saved on device")
-                                            } else if (!isDownloading) {
-                                                fileImportScope.launch {
-                                                    var currentLyricsObj = lyricsProvider()
-                                                    if (currentLyricsObj == null) {
-                                                        currentLyricsObj = playerViewModel.stablePlayerState.value.lyrics
-                                                    }
-
-                                                    val lyricsText = if (!currentLyricsObj?.synced.isNullOrEmpty()) {
-                                                        currentLyricsObj.synced.joinToString("\n") { it.line }
-                                                    } else {
-                                                        currentLyricsObj?.plain?.toString()
-                                                    }
-
-                                                    if (lyricsText.isNullOrBlank()) {
-                                                        withContext(kotlinx.coroutines.Dispatchers.Main) {
-                                                            com.saurav.pixelmusic.presentation.components.PixelToast.show(context, "Note: Downloading without lyrics (None found)")
-                                                        }
-                                                    }
-
-                                                    val success = com.saurav.pixelmusic.utils.SongDownloader.downloadAndTagSong(
-                                                        context = context,
-                                                        song = song,
-                                                        lyricsText = lyricsText
-                                                    )
-                                                    if (success) isDownloaded = true
-                                                }
-                                            }
-                                        }
-                                    )
-                                }
-
-                                // Card 3: Share to Stories
+                                // Card 2: Share to Stories
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = middleCardShape,

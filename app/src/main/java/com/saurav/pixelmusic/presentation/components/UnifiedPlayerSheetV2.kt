@@ -400,18 +400,15 @@ fun UnifiedPlayerSheetV2(
         showPlayerContentArea = showPlayerContentArea,
         currentSheetContentState = currentSheetContentState
     )
-    val showPixelJamSheet by playerViewModel.showPixelJamSheet.collectAsStateWithLifecycle()
     val canHandlePlayerBack by remember(
         sheetBackAndDragState.predictiveBackEnabled,
         showQueueSheet,
-        castSheetState.showCastSheet,
-        showPixelJamSheet
+        castSheetState.showCastSheet
     ) {
         derivedStateOf {
             sheetBackAndDragState.predictiveBackEnabled &&
                 !showQueueSheet &&
-                !castSheetState.showCastSheet &&
-                !showPixelJamSheet
+                !castSheetState.showCastSheet
         }
     }
     val velocityTracker = remember { VelocityTracker() }
@@ -768,11 +765,6 @@ fun UnifiedPlayerSheetV2(
         playerViewModel = playerViewModel,
         onDismiss = castSheetState.dismissCastSheet,
         onExpansionChanged = castSheetState.onCastExpansionChanged
-    )
-
-    UnifiedPlayerPixelJamLayer(
-        albumColorScheme = albumColorScheme,
-        playerViewModel = playerViewModel
     )
 
     UnifiedPlayerSaveQueueLayer(
