@@ -1981,73 +1981,7 @@ fun FullPlayerContent(
                                 }
                             }
 
-                            // FLAGSHIP HERO OPTION: Start Mix from this
-                            val heroShape = remember { RoundedCornerShape(22.dp) }
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = heroShape,
-                                color = LocalMaterialTheme.current.primaryContainer.copy(alpha = 0.90f),
-                                tonalElevation = 2.dp,
-                                shadowElevation = 0.dp,
-                                onClick = {
-                                    playerViewModel.startMixFromSong(song)
-                                    smoothDismiss(null)
-                                }
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .clip(CircleShape)
-                                            .background(LocalMaterialTheme.current.primary),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.rounded_shuffle_24),
-                                            contentDescription = null,
-                                            tint = LocalMaterialTheme.current.onPrimary,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                    }
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "Start Mix from this",
-                                            fontFamily = GoogleSansRounded,
-                                            fontWeight = FontWeight.Bold,
-                                            color = LocalMaterialTheme.current.onPrimaryContainer,
-                                            style = MaterialTheme.typography.titleMedium
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = "Continuous smart radio based on this track",
-                                            fontFamily = GoogleSansRounded,
-                                            fontWeight = FontWeight.Normal,
-                                            color = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.75f),
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .clip(CircleShape)
-                                            .background(LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.12f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                            contentDescription = null,
-                                            tint = LocalMaterialTheme.current.onPrimaryContainer,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            }
+
 
                             // Material You Expressive Separated Action Cards
                             val topCardShape = remember { RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 4.dp, bottomEnd = 4.dp) }

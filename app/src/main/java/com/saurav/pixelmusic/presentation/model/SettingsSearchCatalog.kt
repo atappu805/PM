@@ -324,13 +324,7 @@ object SettingsSearchCatalog {
             listOf("import", "restore", "backup", "recover", "load", "pxpl"),
             SettingsCategory.BACKUP_RESTORE, Screen.SettingsCategory.createRoute(SettingsCategory.BACKUP_RESTORE.id)),
 
-        // ─── Accounts, Cloud & Last.fm ──────────────────────────────────────────────
-        SearchableSetting("Connected Accounts", "Manage linked streaming, cloud, and scrobbling services",
-            listOf("accounts", "google", "youtube", "spotify", "discord", "telegram", "cloud", "login", "sync"),
-            null, Screen.Accounts.route),
-        SearchableSetting("YouTube Music Account", "Log in to access your YouTube Music library, playlists, and likes",
-            listOf("youtube", "google", "account", "login", "sign in", "channel", "yt music", "cookie", "token"),
-            null, Screen.Accounts.route),
+
 
 
         // ─── Device Capabilities & Compatibility ────────────────────────────────────

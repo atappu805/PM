@@ -329,35 +329,7 @@ fun SongInfoBottomSheet(
                                             .padding(horizontal = 16.dp),
                                         verticalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        run {
-                                            FilledTonalButton(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .heightIn(min = 66.dp),
-                                                elevation = ButtonDefaults.filledTonalButtonElevation(),
-                                                colors = ButtonDefaults.filledTonalButtonColors(
-                                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
-                                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                                ),
-                                                shape = CircleShape,
-                                                onClick = {
-                                                    playerViewModel.startMixFromSong(song)
-                                                    smoothDismiss(null)
-                                                }
-                                            ) {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.rounded_shuffle_24),
-                                                    contentDescription = "Start Mix from this",
-                                                    modifier = Modifier.size(24.dp)
-                                                )
-                                                Spacer(Modifier.width(12.dp))
-                                                Text(
-                                                    text = "Start Mix from this",
-                                                    fontFamily = GoogleSansRounded,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            }
-                                        }
+
                                         run {
                                             Row(
                                                 modifier = Modifier

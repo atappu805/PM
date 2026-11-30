@@ -255,7 +255,6 @@ fun QueueBottomSheet(
     }
 
     val infrequentPlayerState by viewModel.stablePlayerState.collectAsStateWithLifecycle()
-    val autoQueueEnabled by viewModel.autoQueueEnabled.collectAsStateWithLifecycle()
 
     val albumColorSchemePair by viewModel.currentAlbumArtColorSchemePair.collectAsStateWithLifecycle()
     val isDark = isSystemInDarkTheme()
@@ -706,8 +705,6 @@ fun QueueBottomSheet(
                     onPlayPause = { viewModel.playPause() },
                     onNext = { viewModel.nextSong() },
                     colorScheme = albumColorScheme,
-                    autoQueueEnabled = autoQueueEnabled,
-                    onToggleAutoQueue = { viewModel.toggleAutoQueue() },
                     onLocateCurrentSong = {
                         if (currentSongDisplayIndex in 0..<displaySongCount) {
                             queueCoroutineScope.launch {

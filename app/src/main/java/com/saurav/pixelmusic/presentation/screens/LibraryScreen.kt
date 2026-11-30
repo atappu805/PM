@@ -348,7 +348,6 @@ fun LibraryScreen(
     val isMotionBlurEnabled by playerViewModel.userPreferencesRepository.uiMotionBlurEnabledFlow.collectAsStateWithLifecycle(initialValue = false)
     val userProfile by playerViewModel.userProfile.collectAsStateWithLifecycle()
     val userLocalAvatar by playerViewModel.currentUserLocalAvatar.collectAsStateWithLifecycle()
-    val ytUsername by playerViewModel.currentYtUsername.collectAsStateWithLifecycle()
     val lastTabIndex by playerViewModel.lastLibraryTabIndexFlow.collectAsStateWithLifecycle()
     val folderArtworkPreference by playerViewModel.userPreferencesRepository.folderArtworkPreferenceFlow.collectAsStateWithLifecycle(initialValue = "recently_added")
     val favoriteIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
@@ -790,7 +789,7 @@ fun LibraryScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.padding(end = 12.dp)
                             ) {
-                                val libraryAvatarName = userProfile.effectiveDisplayName(ytUsername, "Guest")
+                                val libraryAvatarName = userProfile.effectiveDisplayName("", "Guest")
                                 Surface(
                                     onClick = {
                                         navController.navigateSafely(Screen.Settings.route)

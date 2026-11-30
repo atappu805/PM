@@ -358,7 +358,7 @@ fun ArtistDetailScreen(
                                 ArtistSectionHeaderWithSeeAll(
                                     title = "Popular Songs",
                                     iconRes = R.drawable.rounded_music_note_24,
-                                    showSeeAll = uiState.songsMoreEndpoint != null,
+                                    showSeeAll = false,
                                     onSeeAllClick = {
                                         navController.navigateSafely(
                                             Screen.ArtistSongsAll.createRoute(artistId)
@@ -399,7 +399,7 @@ fun ArtistDetailScreen(
                                 ArtistSectionHeaderWithSeeAll(
                                     title = "Albums",
                                     iconRes = R.drawable.rounded_album_24,
-                                    showSeeAll = albumSections.size > 5 || uiState.albumsMoreEndpoint != null,
+                                    showSeeAll = albumSections.size > 5,
                                     onSeeAllClick = {
                                         navController.navigateSafely(
                                             Screen.ArtistAlbumsAll.createRoute(artistId, "albums")
@@ -443,7 +443,7 @@ fun ArtistDetailScreen(
                                 ArtistSectionHeaderWithSeeAll(
                                     title = "Singles & EPs",
                                     iconRes = R.drawable.rounded_album_24,
-                                    showSeeAll = singlesAndEPs.size > 5 || uiState.singlesMoreEndpoint != null,
+                                    showSeeAll = singlesAndEPs.size > 5,
                                     onSeeAllClick = {
                                         navController.navigateSafely(
                                             Screen.ArtistAlbumsAll.createRoute(artistId, "singles")
@@ -593,13 +593,8 @@ fun ArtistDetailScreen(
                             onSubscribeClick = { viewModel.toggleSubscription() },
                             onBackPressed = { navController.popBackStack() },
                             onPlayClick = {
-                                if (songs.isNotEmpty() || isOnlineArtist) {
-                                    playerViewModel.playArtistSongsShuffledWithRelated(
-                                        artistName = artist.name,
-                                        initialArtistSongs = songs,
-                                        songsMoreEndpoint = if (isOnlineArtist) uiState.songsMoreEndpoint else null,
-                                        isOnline = isOnlineArtist
-                                    )
+                                if (songs.isNotEmpty()) {
+                                    playerViewModel.playSongsShuffled(songs, artist.name)
                                 }
                             },
                             onChangeImage = { imagePickerLauncher.launch("image/*") },
@@ -619,13 +614,8 @@ fun ArtistDetailScreen(
                             headerImageRequestSize = headerImageRequestSize,
                             onBackPressed = { navController.popBackStack() },
                             onPlayClick = {
-                                if (songs.isNotEmpty() || isOnlineArtist) {
-                                    playerViewModel.playArtistSongsShuffledWithRelated(
-                                        artistName = artist.name,
-                                        initialArtistSongs = songs,
-                                        songsMoreEndpoint = if (isOnlineArtist) uiState.songsMoreEndpoint else null,
-                                        isOnline = isOnlineArtist
-                                    )
+                                if (songs.isNotEmpty()) {
+                                    playerViewModel.playSongsShuffled(songs, artist.name)
                                 }
                             },
                             onChangeImage = { imagePickerLauncher.launch("image/*") },
