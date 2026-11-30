@@ -9,11 +9,8 @@ sealed class Screen(val route: String) {
     object Home : Screen("home")
     object Search : Screen("search")
     object Library : Screen("library")
-    object Explore : Screen("explore")
     object Settings : Screen("settings")
     object SettingsSearch : Screen("settings_search")
-    object Accounts : Screen("settings_accounts")
-    object PixelJamSettings : Screen("pixeljam_settings")
     object Profile : Screen("user_profile")
     object Equalizer : Screen("equalizer") {
         const val ROUTE_PATTERN = "equalizer?highlight={highlight}"
@@ -50,11 +47,8 @@ sealed class Screen(val route: String) {
         fun createRoute(playlistId: String) = "playlist_detail/$playlistId"
     }
 
-    object SmartMix : Screen("smart_mix")
-
     object DailyMixScreen : Screen("daily_mix")
     object RecentlyPlayed : Screen("recently_played")
-    object QuickPicksAll : Screen("quick_picks_all")
     object Stats : Screen("stats")
     object DJSpace : Screen("dj_space")
 
@@ -84,25 +78,9 @@ sealed class Screen(val route: String) {
     object About : Screen("about")
     object EasterEgg : Screen("easter_egg")
 
-    object NewReleases : Screen("new_releases")
-    object Charts : Screen("charts")
-    object MoodsAndGenres : Screen("moods_and_genres")
-    object MoodDetail : Screen("mood_detail/{title}?browseId={browseId}&params={params}") {
-        fun createRoute(title: String, browseId: String = "FEmusic_moods_and_genre_category", params: String? = null): String {
-            val encTitle = Uri.encode(title)
-            val encBrowseId = Uri.encode(browseId)
-            val encParams = if (!params.isNullOrEmpty()) Uri.encode(params) else ""
-            return "mood_detail/$encTitle?browseId=$encBrowseId&params=$encParams"
-        }
-    }
-    object Podcasts : Screen("podcasts")
-
     object ArtistSettings : Screen("artist_settings")
     object DelimiterConfig : Screen("delimiter_config")
     object WordDelimiterConfig : Screen("word_delimiter_config")
     object DeviceCapabilities : Screen("device_capabilities")
     object FeatureCompatibility : Screen("feature_compatibility")
-    object YoutubeAuth : Screen("youtube_auth?addAccount={addAccount}") {
-        fun createRoute(addAccount: Boolean = false) = "youtube_auth?addAccount=$addAccount"
-    }
 }

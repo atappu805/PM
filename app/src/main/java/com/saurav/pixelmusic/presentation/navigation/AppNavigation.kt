@@ -46,29 +46,20 @@ import androidx.navigation.navArgument
 import com.saurav.pixelmusic.data.preferences.LaunchTab
 import com.saurav.pixelmusic.data.preferences.UserPreferencesRepository
 import com.saurav.pixelmusic.presentation.screens.AlbumDetailScreen
-import com.saurav.pixelmusic.presentation.screens.AccountsScreen
 import com.saurav.pixelmusic.presentation.screens.ArtistDetailScreen
 import com.saurav.pixelmusic.presentation.screens.ArtistSettingsScreen
 import com.saurav.pixelmusic.presentation.screens.DailyMixScreen
 import com.saurav.pixelmusic.presentation.screens.EditTransitionScreen
-import com.saurav.pixelmusic.presentation.screens.ChartsScreen
 import com.saurav.pixelmusic.presentation.screens.EasterEggScreen
-import com.saurav.pixelmusic.presentation.screens.MoodDetailScreen
-import com.saurav.pixelmusic.presentation.screens.MoodsAndGenresScreen
-import com.saurav.pixelmusic.presentation.screens.NewReleasesScreen
-import com.saurav.pixelmusic.presentation.screens.PodcastsScreen
 import com.saurav.pixelmusic.presentation.screens.ExperimentalSettingsScreen
 import com.saurav.pixelmusic.presentation.screens.MusicLiveWallpaperScreen
 import com.saurav.pixelmusic.presentation.screens.HomeScreen
-import com.saurav.pixelmusic.presentation.screens.ExploreScreen
 import com.saurav.pixelmusic.presentation.screens.LibraryScreen
 import com.saurav.pixelmusic.presentation.screens.MashupScreen
 import com.saurav.pixelmusic.presentation.screens.NavBarCornerRadiusScreen
 import com.saurav.pixelmusic.presentation.screens.PaletteStyleSettingsScreen
 import com.saurav.pixelmusic.presentation.screens.PlaylistDetailScreen
 import com.saurav.pixelmusic.presentation.screens.RecentlyPlayedScreen
-import com.saurav.pixelmusic.presentation.screens.QuickPicksAllScreen
-import com.saurav.pixelmusic.presentation.screens.SmartMixScreen
 
 import com.saurav.pixelmusic.presentation.screens.AboutScreen
 import com.saurav.pixelmusic.presentation.screens.ArtistAlbumsAllScreen
@@ -77,7 +68,6 @@ import com.saurav.pixelmusic.presentation.screens.SearchScreen
 import com.saurav.pixelmusic.presentation.screens.SettingsSearchScreen
 import com.saurav.pixelmusic.presentation.screens.StatsScreen
 import com.saurav.pixelmusic.presentation.screens.SettingsScreen
-import com.saurav.pixelmusic.presentation.screens.PixelJamSettingsScreen
 import com.saurav.pixelmusic.presentation.screens.ProfileScreen
 import com.saurav.pixelmusic.presentation.screens.SettingsCategoryScreen
 import com.saurav.pixelmusic.presentation.viewmodel.PlayerViewModel
@@ -171,45 +161,7 @@ fun AppNavigation(
                     )
                 }
             }
-            composable(
-                Screen.Explore.route,
-                enterTransition = {
-                    mainRootEnterTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = enterTransition()
-                    )
-                },
-                exitTransition = {
-                    mainRootExitTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = exitTransition()
-                    )
-                },
-                popEnterTransition = {
-                    mainRootEnterTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = popEnterTransition()
-                    )
-                },
-                popExitTransition = {
-                    mainRootExitTransition(
-                        fromRoute = initialState.destination.route,
-                        toRoute = targetState.destination.route,
-                        fallback = popExitTransition()
-                    )
-                },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    ExploreScreen(
-                        navController = navController,
-                        playerViewModel = playerViewModel,
-                        paddingValuesParent = paddingValues
-                    )
-                }
-            }
+
             composable(
                 Screen.Search.route,
                 enterTransition = {
@@ -406,17 +358,7 @@ fun AppNavigation(
                     }
                 }
             }
-            composable(
-                Screen.PixelJamSettings.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    PixelJamSettingsScreen(navController = navController)
-                }
-            }
+
             composable(
                 Screen.Profile.route,
                 enterTransition = { enterTransition() },
@@ -442,25 +384,7 @@ fun AppNavigation(
                     )
                 }
             }
-            composable(
-                Screen.Accounts.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    AccountsScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onOpenYoutubeAuth = {
-                            navController.navigateSafely(Screen.YoutubeAuth.createRoute())
-                        },
-                        onOpenLastfmSettings = {
-                            navController.navigateSafely(Screen.SettingsCategory.createRoute("lastfm"))
-                        }
-                    )
-                }
-            }
+
             composable(
                 route = Screen.SettingsCategory.route,
                 arguments = listOf(
@@ -549,20 +473,6 @@ fun AppNavigation(
                 }
             }
             composable(
-                Screen.SmartMix.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    SmartMixScreen(
-                        navController = navController,
-                        playerViewModel = playerViewModel
-                    )
-                }
-            }
-            composable(
                 Screen.RecentlyPlayed.route,
                 enterTransition = { enterTransition() },
                 exitTransition = { exitTransition() },
@@ -571,20 +481,6 @@ fun AppNavigation(
             ) {
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
                     RecentlyPlayedScreen(
-                        playerViewModel = playerViewModel,
-                        navController = navController
-                    )
-                }
-            }
-            composable(
-                Screen.QuickPicksAll.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    QuickPicksAllScreen(
                         playerViewModel = playerViewModel,
                         navController = navController
                     )
@@ -774,105 +670,7 @@ fun AppNavigation(
                     )
                 }
             }
-            composable(
-                Screen.NewReleases.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    NewReleasesScreen(
-                        navController = navController,
-                        playerViewModel = playerViewModel,
-                        onBackClick = { navController.popBackStack() }
-                    )
-                }
-            }
-            composable(
-                Screen.Charts.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    ChartsScreen(
-                        navController = navController,
-                        playerViewModel = playerViewModel,
-                        onBackClick = { navController.popBackStack() }
-                    )
-                }
-            }
-            composable(
-                Screen.MoodsAndGenres.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    MoodsAndGenresScreen(
-                        navController = navController,
-                        onBackClick = { navController.popBackStack() }
-                    )
-                }
-            }
-            composable(
-                route = Screen.MoodDetail.route,
-                arguments = listOf(
-                    navArgument("title") {
-                        type = NavType.StringType
-                        defaultValue = ""
-                    },
-                    navArgument("browseId") {
-                        type = NavType.StringType
-                        defaultValue = "FEmusic_moods_and_genre_category"
-                    },
-                    navArgument("params") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = ""
-                    }
-                ),
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) { backStackEntry ->
-                val rawTitle = backStackEntry.arguments?.getString("title") ?: ""
-                val title = runCatching { java.net.URLDecoder.decode(rawTitle, "UTF-8") }.getOrDefault(rawTitle)
-                val rawBrowseId = backStackEntry.arguments?.getString("browseId") ?: "FEmusic_moods_and_genre_category"
-                val browseId = runCatching { java.net.URLDecoder.decode(rawBrowseId, "UTF-8") }.getOrDefault(rawBrowseId)
-                val rawParams = backStackEntry.arguments?.getString("params")
-                val params = if (rawParams.isNullOrEmpty()) null else runCatching { java.net.URLDecoder.decode(rawParams, "UTF-8") }.getOrNull()
 
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    MoodDetailScreen(
-                        title = title,
-                        browseId = browseId,
-                        params = params,
-                        navController = navController,
-                        playerViewModel = playerViewModel,
-                        onBackClick = { navController.popBackStack() }
-                    )
-                }
-            }
-            composable(
-                Screen.Podcasts.route,
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    PodcastsScreen(
-                        navController = navController,
-                        playerViewModel = playerViewModel,
-                        onBackClick = { navController.popBackStack() }
-                    )
-                }
-            }
             composable(
                 Screen.ArtistSettings.route,
                 enterTransition = { enterTransition() },
@@ -935,24 +733,7 @@ fun AppNavigation(
                 }
             }
 
-            composable(
-                route = Screen.YoutubeAuth.route,
-                arguments = listOf(navArgument("addAccount") {
-                    type = NavType.BoolType
-                    defaultValue = false
-                }),
-                enterTransition = { enterTransition() },
-                exitTransition = { exitTransition() },
-                popEnterTransition = { popEnterTransition() },
-                popExitTransition = { popExitTransition() },
-            ) { backStackEntry ->
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    com.saurav.pixelmusic.presentation.screens.youtube.AuthScreen(
-                        onBack = { navController.popBackStack() },
-                        addAccount = backStackEntry.arguments?.getBoolean("addAccount") == true
-                    )
-                }
-            }
+
 
         }
 
@@ -971,7 +752,6 @@ fun AppNavigation(
 }
 
 private fun String.toRoute(): String = when (this) {
-    LaunchTab.EXPLORE -> Screen.Explore.route
     LaunchTab.SEARCH -> Screen.Search.route
     LaunchTab.LIBRARY -> Screen.Library.route
     else -> Screen.Home.route
