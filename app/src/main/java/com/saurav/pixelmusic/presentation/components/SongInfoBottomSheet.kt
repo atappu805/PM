@@ -382,23 +382,15 @@ fun SongInfoBottomSheet(
                                                         .fillMaxHeight(),
                                                     onClick = {
                                                         try {
-                                                            val isYtSong = !song.youtubeId.isNullOrEmpty()
-                                                            val link = if (isYtSong) {
-                                                                "https://music.youtube.com/watch?v=${song.youtubeId}"
-                                                            } else {
-                                                                "https://pixelmusic.pages.dev"
-                                                            }
-                                                            
+                                                            val link = "https://github.com/atappu805/PM"
+
                                                             // Copy to clipboard
                                                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                                            val clip = ClipData.newPlainText(
-                                                                if (isYtSong) "YouTube Music Link" else "GitHub Link",
-                                                                link
-                                                            )
+                                                            val clip = ClipData.newPlainText("GitHub Link", link)
                                                             clipboard.setPrimaryClip(clip)
                                                             Toast.makeText(
                                                                 context,
-                                                                if (isYtSong) "YouTube Music link copied to clipboard" else "App link copied to clipboard",
+                                                                "App link copied to clipboard",
                                                                 Toast.LENGTH_SHORT
                                                             ).show()
 

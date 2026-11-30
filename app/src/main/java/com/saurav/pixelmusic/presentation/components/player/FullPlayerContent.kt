@@ -1946,8 +1946,6 @@ fun FullPlayerContent(
                                         )
                                         val sourceOrAlbum = if (song.album.isNotBlank() && song.album != song.title) {
                                             song.album
-                                        } else if (!song.youtubeId.isNullOrEmpty() || song.contentUriString.startsWith("youtube://") || song.id.startsWith("youtube_")) {
-                                            "YouTube Music"
                                         } else {
                                             null
                                         }

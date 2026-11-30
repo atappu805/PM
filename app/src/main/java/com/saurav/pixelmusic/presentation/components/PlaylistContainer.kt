@@ -524,14 +524,7 @@ fun PlaylistItem(
                         )
                     }
 
-                    if (playlist.source == "YOUTUBE") {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Image(
-                            painter = painterResource(R.drawable.ic_youtube),
-                            contentDescription = "YouTube",
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+
                 }
                 Text(
                     text = formatSongCount(playlist.songIds.size),

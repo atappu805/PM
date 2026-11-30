@@ -983,28 +983,7 @@ fun ShareBottomSheet(
                         )
                     }
 
-                    if (!song.youtubeId.isNullOrEmpty()) {
-                        item {
-                            ShareActionChip(
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.rounded_music_note_24),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                },
-                                label = "YT Music Link",
-                                containerColor = Color(0xFFFF0000).copy(alpha = 0.12f),
-                                contentColor = Color(0xFFFF0000),
-                                onClick = {
-                                    val ytMusicLink = "https://music.youtube.com/watch?v=${song.youtubeId}"
-                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    clipboard.setPrimaryClip(ClipData.newPlainText("YouTube Music Link", ytMusicLink))
-                                    Toast.makeText(context, "YouTube Music link copied", Toast.LENGTH_SHORT).show()
-                                }
-                            )
-                        }
-                    }
+
 
                     item {
                         val isVideoMode = selectedFormat == com.saurav.pixelmusic.data.preferences.ShareCardFormat.VIDEO

@@ -717,13 +717,6 @@ private fun ShuffleFabIcon(
                 tint = tint,
                 modifier = Modifier.size(32.dp)
             )
-        } else if (explore) {
-            Icon(
-                painter = painterResource(R.drawable.rounded_auto_awesome_24),
-                contentDescription = "Smart Mix",
-                tint = tint,
-                modifier = Modifier.size(32.dp)
-            )
         } else {
             Icon(
                 painter = painterResource(R.drawable.rounded_shuffle_24),

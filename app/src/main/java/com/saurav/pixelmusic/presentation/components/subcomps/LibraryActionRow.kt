@@ -355,9 +355,9 @@ fun LibraryActionRow(
                     
                     Spacer(modifier = Modifier.width(gapBetweenLocateAndNext))
 
-                    // Storage Filter Button
+                    // Storage Filter Button (hidden in local-only mode)
                     AnimatedVisibility(
-                        visible = showStorageFilterButton,
+                        visible = false,
                         enter = slideInHorizontally(initialOffsetX = { it / 2 }) + fadeIn(),
                         exit = slideOutHorizontally(targetOffsetX = { it / 2 }) + fadeOut()
                     ) {
