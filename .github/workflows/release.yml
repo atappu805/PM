@@ -1,22 +1,15 @@
-name: 🎯 Private User APK (Same Version)
-
-# Builds a signed production APK keeping the exact existing APP_VERSION_NAME,
-# APP_VERSION_CODE, applicationId ("com.saurav.pixelmusic"), and app_name ("PixelMusic").
-# Does NOT bump version numbers and does NOT publish or sync to any public/distribution repo.
+name: 🚀 Build & Release APK
 
 on:
   workflow_dispatch:
 
 jobs:
   build:
-    name: Build Private Signed APK (Same Version)
+    name: Build Signed Release APK
     runs-on: ubuntu-latest
 
     permissions:
       contents: write
-
-    env:
-      ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: 'true'
 
     steps:
       - name: Checkout repository
@@ -47,7 +40,7 @@ jobs:
           echo "keyAlias=${{ secrets.KEY_ALIAS }}" >> keystore.properties
           echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> keystore.properties
 
-      - name: Read Current Version Info
+      - name: Read Version Info
         run: |
           VERSION_CODE=$(grep "^APP_VERSION_CODE=" gradle.properties | cut -d'=' -f2 | tr -d '\r' | tr -d ' ')
           VERSION_NAME=$(grep "^APP_VERSION_NAME=" gradle.properties | cut -d'=' -f2 | tr -d '\r' | tr -d ' ')
@@ -58,7 +51,7 @@ jobs:
       - name: Build Signed Release APK
         run: ./gradlew :app:assembleRelease --no-daemon
 
-      - name: Rename APKs for Direct Sharing
+      - name: Rename APKs
         run: |
           mkdir -p dist-apk
           for apk in app/build/outputs/apk/release/app-*-release.apk; do
@@ -68,22 +61,21 @@ jobs:
           done
           ls -lh dist-apk/
 
-      - name: Upload Signed APK Artifact
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PixelMusic-v${{ env.VERSION_NAME }}-${{ env.VERSION_CODE }}-private-apk
+          name: PixelMusic-v${{ env.VERSION_NAME }}-b${{ github.run_number }}
           path: dist-apk/*.apk
 
-      - name: Attach APK to Private Source Repo Pre-Release (Clean2.0 Only)
+      - name: Create GitHub Release (Self Repo)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: private-v${{ env.VERSION_NAME }}-b${{ github.run_number }}
-          name: 🎯 Private Hotfix v${{ env.VERSION_NAME }} (${{ env.VERSION_CODE }}) — Build #${{ github.run_number }}
-          prerelease: true
-          make_latest: false
+          tag_name: v${{ env.VERSION_NAME }}-b${{ github.run_number }}
+          name: PixelMusic v${{ env.VERSION_NAME }} (Build #${{ github.run_number }})
+          prerelease: false
+          make_latest: true
           body: |
-            Private signed build for direct sharing (`com.saurav.pixelmusic`, v${{ env.VERSION_NAME }} (${{ env.VERSION_CODE }})).
-            Installs cleanly over existing v${{ env.VERSION_NAME }} (${{ env.VERSION_CODE }}) without altering public releases or updater channels.
+            Signed release APK for `com.saurav.pixelmusic` (v${{ env.VERSION_NAME }}, code ${{ env.VERSION_CODE }}).
           files: dist-apk/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
