@@ -39,8 +39,6 @@ import com.saurav.pixelmusic.data.repository.MusicRepository
 import com.saurav.pixelmusic.data.model.LyricsSourcePreference
 import com.saurav.pixelmusic.data.worker.SyncManager
 import com.saurav.pixelmusic.data.worker.SyncProgress
-import com.saurav.pixelmusic.data.remote.youtube.DatastoreRepository
-import com.saurav.pixelmusic.data.remote.youtube.YtAccount
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
@@ -168,15 +166,6 @@ data class SettingsUiState(
     val performanceModeEnabled: Boolean = false,
     val audioOffloadEnabled: Boolean = false,
     val preferTelegramAlternative: Boolean = false,
-    val lastfmSession: String = "",
-    val lastfmUsername: String = "",
-    val lastfmApiKey: String = "",
-    val lastfmApiSecret: String = "",
-    val lastfmScrobblingEnabled: Boolean = false,
-    val lastfmUseNowPlaying: Boolean = false,
-    val scrobbleDelayPercent: Float = 0.5f,
-    val scrobbleMinSongDuration: Int = 30,
-    val scrobbleDelaySeconds: Int = 180,
     val generatedPlaylistsRetentionPeriod: String = "permanent",
     val dynamicIslandEnabled: Boolean = true,
     val dynamicIslandStyle: com.saurav.pixelmusic.data.preferences.DynamicIslandStyle = com.saurav.pixelmusic.data.preferences.DynamicIslandStyle.ANIMATED_NOTES,
@@ -250,15 +239,6 @@ private sealed interface SettingsUiUpdate {
         val performanceModeEnabled: Boolean,
         val audioOffloadEnabled: Boolean,
         val preferTelegramAlternative: Boolean,
-        val lastfmSession: String,
-        val lastfmUsername: String,
-        val lastfmApiKey: String,
-        val lastfmApiSecret: String,
-        val lastfmScrobblingEnabled: Boolean,
-        val lastfmUseNowPlaying: Boolean,
-        val scrobbleDelayPercent: Float,
-        val scrobbleMinSongDuration: Int,
-        val scrobbleDelaySeconds: Int,
         val aodScreenEnabled: Boolean
     ) : SettingsUiUpdate
 }
@@ -276,8 +256,6 @@ class SettingsViewModel @Inject constructor(
     private val lyricsRepository: LyricsRepository,
     private val musicRepository: MusicRepository,
     private val backupManager: BackupManager,
-    private val datastoreRepository: DatastoreRepository,
-    private val exoCache: com.saurav.pixelmusic.data.remote.youtube.ExoCache,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -629,18 +607,6 @@ class SettingsViewModel @Inject constructor(
     val dataTransferProgress: StateFlow<BackupTransferProgressUpdate?> = _dataTransferProgress.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            datastoreRepository.settings.collect { settings ->
-                _uiState.update {
-                    it.copy(
-                        preloadQueueEnabled = settings.preloadQueueEnabled,
-                        preloadQueueSize = settings.preloadQueueSize,
-                        autoQueueEnabled = settings.autoQueueEnabled,
-                        avoidRepetitiveSongs = settings.avoidRepetitiveSongs
-                    )
-                }
-            }
-        }
 
         // One-time device capability check — result is cached inside HiFiCapabilityChecker
         _uiState.update {
@@ -747,15 +713,6 @@ class SettingsViewModel @Inject constructor(
                 userPreferencesRepository.performanceModeEnabledFlow,
                 userPreferencesRepository.audioOffloadEnabledFlow,
                 userPreferencesRepository.preferTelegramAlternativeFlow,
-                userPreferencesRepository.lastfmSessionFlow,
-                userPreferencesRepository.lastfmUsernameFlow,
-                userPreferencesRepository.lastfmApiKeyFlow,
-                userPreferencesRepository.lastfmApiSecretFlow,
-                userPreferencesRepository.lastfmScrobblingEnabledFlow,
-                userPreferencesRepository.lastfmUseNowPlayingFlow,
-                userPreferencesRepository.scrobbleDelayPercentFlow,
-                userPreferencesRepository.scrobbleMinSongDurationFlow,
-                userPreferencesRepository.scrobbleDelaySecondsFlow,
                 userPreferencesRepository.aodScreenEnabledFlow,
                 userPreferencesRepository.crossfadeOnManualSkipFlow
             ) { values ->
@@ -765,7 +722,7 @@ class SettingsViewModel @Inject constructor(
                     resumeOnHeadsetReconnect = values[2] as Boolean,
                     showQueueHistory = values[3] as Boolean,
                     isCrossfadeEnabled = values[4] as Boolean,
-                    crossfadeOnManualSkip = values[30] as Boolean,
+                    crossfadeOnManualSkip = values[21] as Boolean,
                     hiFiModeEnabled = values[5] as Boolean,
                     crossfadeDuration = values[6] as Int,
                     persistentShuffleEnabled = values[7] as Boolean,
@@ -781,16 +738,7 @@ class SettingsViewModel @Inject constructor(
                     performanceModeEnabled = values[17] as Boolean,
                     audioOffloadEnabled = values[18] as Boolean,
                     preferTelegramAlternative = values[19] as Boolean,
-                    lastfmSession = values[20] as String,
-                    lastfmUsername = values[21] as String,
-                    lastfmApiKey = values[22] as String,
-                    lastfmApiSecret = values[23] as String,
-                    lastfmScrobblingEnabled = values[24] as Boolean,
-                    lastfmUseNowPlaying = values[25] as Boolean,
-                    scrobbleDelayPercent = values[26] as Float,
-                    scrobbleMinSongDuration = values[27] as Int,
-                    scrobbleDelaySeconds = values[28] as Int,
-                    aodScreenEnabled = values[29] as Boolean
+                    aodScreenEnabled = values[20] as Boolean
                 )
             }.collect { update ->
                 _uiState.update { state ->
@@ -816,16 +764,7 @@ class SettingsViewModel @Inject constructor(
                         animatedLyricsBlurStrength = update.animatedLyricsBlurStrength,
                         performanceModeEnabled = update.performanceModeEnabled,
                         audioOffloadEnabled = update.audioOffloadEnabled,
-                        preferTelegramAlternative = update.preferTelegramAlternative,
-                        lastfmSession = update.lastfmSession,
-                        lastfmUsername = update.lastfmUsername,
-                        lastfmApiKey = update.lastfmApiKey,
-                        lastfmApiSecret = update.lastfmApiSecret,
-                        lastfmScrobblingEnabled = update.lastfmScrobblingEnabled,
-                        lastfmUseNowPlaying = update.lastfmUseNowPlaying,
-                        scrobbleDelayPercent = update.scrobbleDelayPercent,
-                        scrobbleMinSongDuration = update.scrobbleMinSongDuration,
-                        scrobbleDelaySeconds = update.scrobbleDelaySeconds
+                        preferTelegramAlternative = update.preferTelegramAlternative
                     )
                 }
             }
@@ -1056,26 +995,7 @@ class SettingsViewModel @Inject constructor(
                 _uiState.update { it.copy(homeQuickPicksStyle = value) }
             }
         }
-        viewModelScope.launch {
-            datastoreRepository.ytUsername.collect { value ->
-                _uiState.update { it.copy(ytUsername = value) }
-            }
-        }
-        viewModelScope.launch {
-            datastoreRepository.ytHandle.collect { value ->
-                _uiState.update { it.copy(ytHandle = value) }
-            }
-        }
-        viewModelScope.launch {
-            datastoreRepository.ytAvatarUrl.collect { value ->
-                _uiState.update { it.copy(ytAvatarUrl = value) }
-            }
-        }
-        viewModelScope.launch {
-            datastoreRepository.ytIsProUser.collect { value ->
-                _uiState.update { it.copy(ytIsProUser = value) }
-            }
-        }
+
         viewModelScope.launch {
             userPreferencesRepository.userProfileFlow.collect { profile ->
                 _uiState.update { it.copy(userProfile = profile) }
@@ -1089,45 +1009,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** YouTube accounts for the multi-account switcher, active account first. */
-    val ytAccounts: StateFlow<List<YtAccount>> = datastoreRepository.ytAccounts
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    /**
-     * Switches the active YouTube account. The DataStore write is atomic, so
-     * the UI, the innertube singleton and all request helpers follow
-     * immediately; a library re-sync then refreshes content for the new
-     * account in the background.
-     */
-    fun switchYtAccount(slot: Int) {
-        viewModelScope.launch {
-            datastoreRepository.setActiveYtAccount(slot)
-            syncManager.fullSync()
-        }
-    }
-
-    /**
-     * Removes a YouTube account. If another account remains it becomes active;
-     * if it was the last one, downloads are cleared like a full logout.
-     */
-    fun removeYtAccount(slot: Int) {
-        viewModelScope.launch {
-            val remaining = datastoreRepository.removeYtAccount(slot)
-            if (remaining) {
-                syncManager.fullSync()
-            } else {
-                withContext(Dispatchers.IO) {
-                    com.saurav.pixelmusic.data.database.youtube.AppDatabase.clearDownloads(context)
-                }
-            }
-        }
-    }
-
-    fun logoutYoutube() {
-        viewModelScope.launch {
-            removeYtAccount(datastoreRepository.activeYtAccount.first())
-        }
-    }
 
     fun setContentLanguage(language: String) {
         viewModelScope.launch {
@@ -1232,21 +1114,10 @@ class SettingsViewModel @Inject constructor(
                 dirSizeBytes(context.cacheDir) +
                 dirSizeBytes(context.getExternalFilesDir(null))
 
-            // 1. Clear ExoPlayer RAM/Disk Cache
-            try { exoCache.clearAllCache() } catch (e: Exception) { e.printStackTrace() }
-
-            // 2. Clear Coil Image Cache
+            // 1. Clear Coil Image Cache
             try {
                 context.imageLoader.diskCache?.clear()
                 context.imageLoader.memoryCache?.clear()
-            } catch (e: Exception) { e.printStackTrace() }
-
-            // 3. Delete Rows AND Reclaim SQLite Storage Bloat (Crucial for the 1.48GB)
-            try {
-                com.saurav.pixelmusic.data.database.youtube.AppDatabase.clearDownloads(context)
-                val db = com.saurav.pixelmusic.data.database.youtube.AppDatabase.getInstance(context)
-                db.query(androidx.sqlite.db.SimpleSQLiteQuery("VACUUM"))
-                db.query(androidx.sqlite.db.SimpleSQLiteQuery("PRAGMA wal_checkpoint(TRUNCATE)"))
             } catch (e: Exception) { e.printStackTrace() }
 
             // 4. Nuclear Sweep of Internal Files (Catches extensionless files & ExoPlayer bugs)
@@ -2130,83 +2001,10 @@ fun setVerboseLoggingEnabled(enabled: Boolean) {
         }
     }
 
-    fun setPreloadQueueEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            datastoreRepository.save(DatastoreRepository.PreferenceKeys.PRELOAD_QUEUE_ENABLED, enabled)
-        }
-    }
-
-    fun setPreloadQueueSize(size: Int) {
-        viewModelScope.launch {
-            datastoreRepository.save(DatastoreRepository.PreferenceKeys.PRELOAD_QUEUE_SIZE, size)
-        }
-    }
-
-    fun setAutoQueueEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            datastoreRepository.save(DatastoreRepository.PreferenceKeys.AUTO_QUEUE_ENABLED, enabled)
-        }
-    }
-
-    fun setAvoidRepetitiveSongs(enabled: Boolean) {
-        viewModelScope.launch {
-            datastoreRepository.save(DatastoreRepository.PreferenceKeys.AVOID_REPETITIVE_SONGS, enabled)
-        }
-    }
-
-    fun setLastfmSession(session: String) {
-        viewModelScope.launch {
-            userPreferencesRepository.setLastfmSession(session)
-        }
-    }
-
-    fun setLastfmUsername(username: String) {
-        viewModelScope.launch {
-            userPreferencesRepository.setLastfmUsername(username)
-        }
-    }
-
-    fun setLastfmApiKey(apiKey: String) {
-        viewModelScope.launch {
-            userPreferencesRepository.setLastfmApiKey(apiKey)
-        }
-    }
-
-    fun setLastfmApiSecret(apiSecret: String) {
-        viewModelScope.launch {
-            userPreferencesRepository.setLastfmApiSecret(apiSecret)
-        }
-    }
-
-    fun setLastfmScrobblingEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            userPreferencesRepository.setLastfmScrobblingEnabled(enabled)
-        }
-    }
-
-    fun setLastfmUseNowPlaying(enabled: Boolean) {
-        viewModelScope.launch {
-            userPreferencesRepository.setLastfmUseNowPlaying(enabled)
-        }
-    }
-
-    fun setScrobbleDelayPercent(percent: Float) {
-        viewModelScope.launch {
-            userPreferencesRepository.setScrobbleDelayPercent(percent)
-        }
-    }
-
-    fun setScrobbleMinSongDuration(duration: Int) {
-        viewModelScope.launch {
-            userPreferencesRepository.setScrobbleMinSongDuration(duration)
-        }
-    }
-
-    fun setScrobbleDelaySeconds(seconds: Int) {
-        viewModelScope.launch {
-            userPreferencesRepository.setScrobbleDelaySeconds(seconds)
-        }
-    }
+    fun setPreloadQueueEnabled(enabled: Boolean) {}
+    fun setPreloadQueueSize(size: Int) {}
+    fun setAutoQueueEnabled(enabled: Boolean) {}
+    fun setAvoidRepetitiveSongs(enabled: Boolean) {}
 
     fun setGeneratedPlaylistsRetentionPeriod(period: String) {
         viewModelScope.launch {
