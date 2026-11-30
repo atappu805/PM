@@ -5,7 +5,6 @@ import com.saurav.pixelmusic.data.DailyMixManager
 import com.saurav.pixelmusic.data.database.EngagementDao
 import com.saurav.pixelmusic.data.model.Song
 import com.saurav.pixelmusic.data.preferences.UserPreferencesRepository
-import com.saurav.pixelmusic.data.remote.youtube.toNativeSong
 import com.saurav.pixelmusic.data.repository.MusicRepository
 import com.saurav.pixelmusic.data.stats.PlaybackStatsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -29,12 +28,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import saurav.shru.pixelmusic.innertube.YouTube
-import saurav.shru.pixelmusic.innertube.models.SongItem
-import saurav.shru.pixelmusic.innertube.models.WatchEndpoint
-import saurav.shru.pixelmusic.innertube.models.filterDuration
-import saurav.shru.pixelmusic.innertube.models.filterExplicit
-import saurav.shru.pixelmusic.innertube.models.filterVideo
 import java.util.Calendar
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -99,120 +92,13 @@ class DailyMixStateHolder @Inject constructor(
     private suspend fun buildEnrichedCandidatePool(
         localSongs: List<Song>,
         forceRefresh: Boolean
-    ): List<Song> = coroutineScope {
-        val pureYtMusicOnly = userPreferencesRepository.pureYtMusicOnlyFlow.first()
-        val hideExplicit = userPreferencesRepository.hideExplicitFlow.first()
-        val hideVideo = userPreferencesRepository.hideVideoFlow.first()
-        val minDurationSec = userPreferencesRepository.getMinSongDuration() / 1000
-        val shouldFilterVideos = pureYtMusicOnly || hideVideo
-
+    ): List<Song> {
         val mostPlayed = runCatching { playbackStatsRepository.loadMostPlayedTracks(limit = 30) }.getOrDefault(emptyList())
         val recentHistory = runCatching { playbackStatsRepository.loadPlaybackHistory(limit = 30) }.getOrDefault(emptyList())
-        val topEngagements = runCatching { engagementDao.getTopPlayedSongs(25) }.getOrDefault(emptyList())
-
-        val localByKey = mutableMapOf<String, Song>()
-        localSongs.forEach { s ->
-            localByKey[s.id] = s
-            val yId = s.youtubeId ?: extractCleanYoutubeId(s.contentUriString)
-            if (!yId.isNullOrBlank()) {
-                localByKey[yId] = s
-                localByKey["youtube_$yId"] = s
-            }
-        }
-
-        val historySongs = mutableListOf<Song>()
-        (mostPlayed + recentHistory).forEach { entry ->
-            val cleanId = extractCleanYoutubeId(entry.songId)
-            val existing = localByKey[entry.songId] ?: (if (cleanId != null) localByKey[cleanId] else null)
-            if (existing != null) {
-                historySongs.add(existing)
-            } else if (cleanId != null && !entry.title.isNullOrBlank()) {
-                historySongs.add(
-                    Song(
-                        id = "youtube_$cleanId",
-                        title = entry.title,
-                        artist = entry.artist.orEmpty(),
-                        artistId = -(17_000_000_000_000L + kotlin.math.abs((entry.artist ?: "").lowercase().hashCode().toLong())),
-                        album = "YouTube Music",
-                        albumId = -(16_000_000_000_000L + kotlin.math.abs("YouTube Music".hashCode().toLong())),
-                        albumArtist = entry.artist,
-                        path = "",
-                        contentUriString = "youtube://$cleanId",
-                        albumArtUriString = entry.thumbnail,
-                        duration = 0L,
-                        genre = "YouTube",
-                        mimeType = "audio/opus",
-                        bitrate = 128000,
-                        sampleRate = 44100,
-                        youtubeId = cleanId
-                    )
-                )
-            }
-        }
-
-        val seedVideoIds = mutableListOf<String>()
-        historySongs.forEach { s ->
-            val yId = s.youtubeId ?: extractCleanYoutubeId(s.id) ?: extractCleanYoutubeId(s.contentUriString)
-            if (!yId.isNullOrBlank()) seedVideoIds.add(yId)
-        }
-        topEngagements.forEach { e ->
-            val yId = extractCleanYoutubeId(e.songId) ?: localByKey[e.songId]?.youtubeId
-            if (!yId.isNullOrBlank()) seedVideoIds.add(yId)
-        }
-        localSongs.filter { it.isFavorite }.forEach { s ->
-            val yId = s.youtubeId ?: extractCleanYoutubeId(s.contentUriString)
-            if (!yId.isNullOrBlank()) seedVideoIds.add(yId)
-        }
-
-        val distinctSeeds = seedVideoIds.distinct().let { seeds ->
-            if (forceRefresh && seeds.size > 1) seeds.take(12).shuffled() else seeds
-        }
-
-        // Fetch related YouTube radio songs from up to 3 seeds + YT Home recommendations
-        val radioSongsDeferred = distinctSeeds.take(3).map { videoId ->
-            async(Dispatchers.IO) {
-                runCatching {
-                    val nextRes = YouTube.next(WatchEndpoint(videoId = videoId, playlistId = "RDAMVM$videoId")).getOrNull()
-                    val radioItems = nextRes?.items
-                        ?.filterIsInstance<SongItem>()
-                        ?.filter { it.id != videoId }
-                        ?.filterExplicit(hideExplicit)
-                        ?.filterVideo(shouldFilterVideos)
-                        ?.filterDuration(minDurationSec)
-                        .orEmpty()
-                    val relatedItems = nextRes?.relatedEndpoint?.let { ep ->
-                        YouTube.related(ep).getOrNull()?.songs
-                            ?.filterExplicit(hideExplicit)
-                            ?.filterVideo(shouldFilterVideos)
-                            ?.filterDuration(minDurationSec)
-                    }.orEmpty()
-                    val combined = (radioItems + relatedItems).map { it.toNativeSong() }
-                    if (forceRefresh) combined.shuffled() else combined
-                }.getOrDefault(emptyList())
-            }
-        }
-
-        val ytHomeDeferred = async(Dispatchers.IO) {
-            runCatching {
-                YouTube.home().getOrNull()?.sections
-                    ?.flatMap { it.items.filterIsInstance<SongItem>() }
-                    ?.filterExplicit(hideExplicit)
-                    ?.filterVideo(shouldFilterVideos)
-                    ?.filterDuration(minDurationSec)
-                    ?.map { it.toNativeSong() }
-                    ?.let { if (forceRefresh) it.shuffled() else it }
-                    .orEmpty()
-            }.getOrDefault(emptyList())
-        }
-
-        val discoveredSongs = radioSongsDeferred.flatMap { it.await() } + ytHomeDeferred.await()
-
-        (discoveredSongs + historySongs + localSongs)
-            .distinctBy { song ->
-                song.youtubeId?.takeIf { it.isNotBlank() }
-                    ?: extractCleanYoutubeId(song.contentUriString)
-                    ?: "${song.title.lowercase()}|${song.artist.lowercase()}"
-            }
+        val localById = localSongs.associateBy { it.id }
+        val historySongs = (mostPlayed + recentHistory).mapNotNull { localById[it.songId] }
+        val pool = (historySongs + localSongs).distinctBy { it.id }
+        return if (forceRefresh) pool.shuffled() else pool
     }
 
     /**

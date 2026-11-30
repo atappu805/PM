@@ -9,7 +9,6 @@ import com.saurav.pixelmusic.data.model.SearchHistoryItem
 import com.saurav.pixelmusic.data.model.SearchResultItem
 import com.saurav.pixelmusic.data.preferences.SearchSource
 import com.saurav.pixelmusic.data.preferences.UserPreferencesRepository
-import com.saurav.pixelmusic.data.remote.youtube.toNativeSong
 import com.saurav.pixelmusic.data.repository.MusicRepository
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
@@ -19,26 +18,15 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import saurav.shru.pixelmusic.innertube.YouTube
-import saurav.shru.pixelmusic.innertube.models.AlbumItem
-import saurav.shru.pixelmusic.innertube.models.ArtistItem
-import saurav.shru.pixelmusic.innertube.models.PlaylistItem
-import saurav.shru.pixelmusic.innertube.models.SongItem
-import saurav.shru.pixelmusic.innertube.models.filterVideo
 import timber.log.Timber
 
 @Singleton
@@ -120,338 +108,34 @@ class SearchStateHolder @Inject constructor(
                         return@collectLatest
                     }
 
-                    val source = userPreferencesRepository.searchSourceFlow.first()
-                    val cacheKey = buildCacheKey(source, filter, query)
-
-                    if (source == SearchSource.LOCAL) {
-                        _searchSuggestions.value = persistentListOf()
-                        lastContinuationToken = null
-                        val cachedLocal = searchResultCache.get(cacheKey)
-                        if (cachedLocal != null) {
-                            _searchResults.value = cachedLocal
-                        }
-                        try {
-                            val results = musicRepository.searchLocalOnce(query, filter)
-                            if (request.requestId == latestSearchRequestId.get()) {
-                                val immutable = results.toImmutableList()
-                                _searchResults.value = immutable
-                                searchResultCache.put(cacheKey, immutable)
-                            }
-                        } catch (_: CancellationException) {
-                            throw CancellationException()
-                        } catch (e: Exception) {
-                            Timber.e(e, "Local search error: $query")
-                        } finally {
-                            if (request.requestId == latestSearchRequestId.get()) {
-                                _isSearching.value = false
-                            }
-                        }
-                        return@collectLatest
+                    val cacheKey = buildCacheKey(SearchSource.LOCAL, filter, query)
+                    _searchSuggestions.value = persistentListOf()
+                    lastContinuationToken = null
+                    val cachedLocal = searchResultCache.get(cacheKey)
+                    if (cachedLocal != null) {
+                        _searchResults.value = cachedLocal
                     }
-
-                    val cached = searchResultCache.get(cacheKey)
-                    if (cached != null) {
-                        _searchResults.value = cached
-                        _isSearching.value = false
-                    } else {
-                        _isSearching.value = true
-                    }
-
-                    scope?.launch(Dispatchers.IO) {
-                        val suggestions = runCatching {
-                            YouTube.searchSuggestions(query).getOrNull()?.queries
-                                ?.map { it.trim() }
-                                ?.filter { it.isNotEmpty() && !it.equals(query, ignoreCase = true) }
-                                ?.distinct()
-                                ?.take(8)
-                                .orEmpty()
-                        }.getOrDefault(emptyList())
-                        if (request.requestId == latestSearchRequestId.get()) {
-                            _searchSuggestions.value = suggestions.toImmutableList()
-                        }
-                    }
-
                     try {
-                        val results = withContext(Dispatchers.IO) {
-                            searchYouTube(query, filter)
-                        }
+                        val results = musicRepository.searchLocalOnce(query, filter)
                         if (request.requestId == latestSearchRequestId.get()) {
                             val immutable = results.toImmutableList()
                             _searchResults.value = immutable
-                            _isSearching.value = false
-                            if (immutable.isNotEmpty()) {
-                                searchResultCache.put(cacheKey, immutable)
-                            }
-
-                            scope?.launch(Dispatchers.IO) {
-                                try {
-                                    val topSong = immutable.filterIsInstance<SearchResultItem.SongItem>().firstOrNull()
-                                    if (topSong?.song?.youtubeId != null) {
-                                        val ytSong = com.saurav.pixelmusic.data.model.youtube.Song(
-                                            youtubeId = topSong.song.youtubeId,
-                                            title = topSong.song.title,
-                                            artist = topSong.song.artist,
-                                            thumbnailHref = topSong.song.albumArtUriString ?: ""
-                                        )
-                                        com.saurav.pixelmusic.data.remote.youtube.YoutubeHelper.getSongPlayerUrl(
-                                            context = appContext, song = ytSong, allowLocal = false
-                                        )
-                                    }
-                                } catch (_: Exception) {}
-                            }
+                            searchResultCache.put(cacheKey, immutable)
                         }
                     } catch (_: CancellationException) {
                         throw CancellationException()
                     } catch (e: Exception) {
+                        Timber.e(e, "Local search error: $query")
+                    } finally {
                         if (request.requestId == latestSearchRequestId.get()) {
                             _isSearching.value = false
-                            Timber.e(e, "YouTube search error: $query")
                         }
                     }
                 }
         }
     }
 
-    fun loadMoreSearch() {
-        val token = lastContinuationToken
-        val query = activeSearchQuery
-        val filter = activeFilterType
-        if (token == null || query == null || isLoadingMore) return
-
-        isLoadingMore = true
-        scope?.launch(Dispatchers.IO) {
-            try {
-                val result = YouTube.searchContinuation(token).getOrNull()
-                if (result != null) {
-                    val pureYtMusicOnly = userPreferencesRepository.pureYtMusicOnlyFlow.first()
-                    val hideExplicit = userPreferencesRepository.hideExplicitFlow.first()
-                    val hideVideo = userPreferencesRepository.hideVideoFlow.first()
-                    val minSongDurationMs = userPreferencesRepository.minSongDurationFlow.first()
-                    val minSongDurationSec = minSongDurationMs / 1000
-                    val shouldFilterVideos = (pureYtMusicOnly || hideVideo) && filter != SearchFilterType.VIDEOS
-                    val newItems = mutableListOf<SearchResultItem>()
-                    result.items.forEach { item ->
-                        when (item) {
-                            is SongItem -> {
-                                val musicVideoType = item.endpoint?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType
-                                val isMusicVideo = musicVideoType == "MUSIC_VIDEO_TYPE_OMV" || musicVideoType == "MUSIC_VIDEO_TYPE_UGC"
-                                val passesVideoFilter = !shouldFilterVideos || !isMusicVideo
-                                val passesExplicitFilter = !hideExplicit || !item.explicit
-                                val passesDurationFilter = minSongDurationSec <= 0 || item.duration == null || item.duration >= minSongDurationSec
-                                if (passesVideoFilter && passesExplicitFilter && passesDurationFilter) {
-                                    newItems.add(SearchResultItem.SongItem(item.toNativeSong()))
-                                }
-                            }
-                            is ArtistItem -> {
-                                val aId = ytArtistId(item.title)
-                                artistIdMap[aId] = item.id
-                                artistNameMap[aId] = item.title
-                                newItems.add(SearchResultItem.ArtistItem(
-                                    Artist(id = aId, name = item.title, songCount = 0, imageUrl = item.thumbnail, channelId = item.id)
-                                ))
-                            }
-                            is AlbumItem -> {
-                                val longId = ytAlbumId(item.title)
-                                val artistStr = item.artists?.joinToString { it.name }.orEmpty()
-                                albumIdMap[longId] = item.browseId
-                                albumNameMap[longId] = item.title to artistStr
-                                newItems.add(SearchResultItem.AlbumItem(
-                                    Album(id = longId, title = item.title,
-                                        artist = artistStr,
-                                        year = item.year ?: 0, dateAdded = System.currentTimeMillis(),
-                                        albumArtUriString = item.thumbnail, songCount = 0)
-                                ))
-                            }
-                            is PlaylistItem -> newItems.add(SearchResultItem.PlaylistItem(
-                                Playlist(id = item.id, name = item.title, songIds = emptyList(), coverImageUri = item.thumbnail, source = "YOUTUBE")
-                            ))
-                        }
-                    }
-                    if (newItems.isNotEmpty()) {
-                        val currentList = _searchResults.value
-                        val updatedList = (currentList + newItems).toImmutableList()
-                        _searchResults.value = updatedList
-                        lastContinuationToken = result.continuation
-                    }
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "Error loading more search results")
-            } finally {
-                isLoadingMore = false
-            }
-        }
-    }
-
-    private suspend fun searchYouTube(query: String, filter: SearchFilterType): List<SearchResultItem> {
-        val pureYtMusicOnly = userPreferencesRepository.pureYtMusicOnlyFlow.first()
-        val hideExplicit = userPreferencesRepository.hideExplicitFlow.first()
-        val hideVideo = userPreferencesRepository.hideVideoFlow.first()
-        val minSongDurationMs = userPreferencesRepository.minSongDurationFlow.first()
-        val minSongDurationSec = minSongDurationMs / 1000
-        val shouldFilterVideos = pureYtMusicOnly || hideVideo
-        val items = mutableListOf<SearchResultItem>()
-        
-        activeSearchQuery = query
-        activeFilterType = filter
-        lastContinuationToken = null
-
-        when (filter) {
-            SearchFilterType.ALL -> {
-                val summaryResult = runCatching {
-                    YouTube.searchSummary(query).getOrNull()
-                }.getOrNull()
-
-                val summaryItems = summaryResult?.summaries?.flatMap { it.items }.orEmpty()
-                if (summaryItems.isNotEmpty()) {
-                    val rawSongs = summaryItems.filterIsInstance<SongItem>().filterVideo(shouldFilterVideos)
-                    val explicitFiltered = if (hideExplicit) rawSongs.filter { !it.explicit } else rawSongs
-                    val songsList = explicitFiltered.filter { minSongDurationSec <= 0 || it.duration == null || it.duration >= minSongDurationSec }
-                    val artistsList = summaryItems.filterIsInstance<ArtistItem>()
-                    val albumsList = summaryItems.filterIsInstance<AlbumItem>()
-                    val playlistsList = summaryItems.filterIsInstance<PlaylistItem>()
-
-                    songsList.distinctBy { it.id }.forEach { items.add(SearchResultItem.SongItem(it.toNativeSong())) }
-                    artistsList.distinctBy { it.id }.forEach { a ->
-                        val aId = ytArtistId(a.title)
-                        artistIdMap[aId] = a.id
-                        artistNameMap[aId] = a.title
-                        items.add(SearchResultItem.ArtistItem(Artist(id = aId, name = a.title, songCount = 0, imageUrl = a.thumbnail, channelId = a.id)))
-                    }
-                    albumsList.distinctBy { it.id }.forEach { a ->
-                        val longId = ytAlbumId(a.title)
-                        val artistStr = a.artists?.joinToString { it.name }.orEmpty()
-                        albumIdMap[longId] = a.browseId
-                        albumNameMap[longId] = a.title to artistStr
-                        items.add(SearchResultItem.AlbumItem(Album(id = longId, title = a.title,
-                            artist = artistStr, year = a.year ?: 0,
-                            dateAdded = System.currentTimeMillis(), albumArtUriString = a.thumbnail, songCount = 0)))
-                    }
-                    playlistsList.distinctBy { it.id }.forEach { p ->
-                        items.add(SearchResultItem.PlaylistItem(Playlist(id = p.id, name = p.title, songIds = emptyList(), coverImageUri = p.thumbnail, source = "YOUTUBE")))
-                    }
-                }
-
-                if (items.none { it is SearchResultItem.SongItem }) {
-                    coroutineScope {
-                        val songsDeferred = async { YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull() }
-                        val artistsDeferred = async { YouTube.search(query, YouTube.SearchFilter.FILTER_ARTIST).getOrNull() }
-                        val albumsDeferred = async { YouTube.search(query, YouTube.SearchFilter.FILTER_ALBUM).getOrNull() }
-
-                        val songsResult = songsDeferred.await()
-                        val artistsResult = artistsDeferred.await()
-                        val albumsResult = albumsDeferred.await()
-
-                        lastContinuationToken = songsResult?.continuation ?: lastContinuationToken
-
-                        val rawSongs = songsResult?.items?.filterIsInstance<SongItem>()?.filterVideo(shouldFilterVideos).orEmpty()
-                        val explicitFiltered = if (hideExplicit) rawSongs.filter { !it.explicit } else rawSongs
-                        val songsList = explicitFiltered.filter { minSongDurationSec <= 0 || it.duration == null || it.duration >= minSongDurationSec }
-                        val artistsList = artistsResult?.items?.filterIsInstance<ArtistItem>().orEmpty()
-                        val albumsList = albumsResult?.items?.filterIsInstance<AlbumItem>().orEmpty()
-
-                        songsList.forEach { items.add(SearchResultItem.SongItem(it.toNativeSong())) }
-                        artistsList.forEach { a ->
-                            val aId = ytArtistId(a.title)
-                            artistIdMap[aId] = a.id
-                            artistNameMap[aId] = a.title
-                            items.add(SearchResultItem.ArtistItem(Artist(id = aId, name = a.title, songCount = 0, imageUrl = a.thumbnail, channelId = a.id)))
-                        }
-                        albumsList.forEach { a ->
-                            val longId = ytAlbumId(a.title)
-                            val artistStr = a.artists?.joinToString { it.name }.orEmpty()
-                            albumIdMap[longId] = a.browseId
-                            albumNameMap[longId] = a.title to artistStr
-                            items.add(SearchResultItem.AlbumItem(Album(id = longId, title = a.title,
-                                artist = artistStr, year = a.year ?: 0,
-                                dateAdded = System.currentTimeMillis(), albumArtUriString = a.thumbnail, songCount = 0)))
-                        }
-                    }
-                }
-
-                if (items.isEmpty()) {
-                    val videoResult = YouTube.search(query, YouTube.SearchFilter.FILTER_VIDEO).getOrNull()
-                    val rawVideos = videoResult?.items?.filterIsInstance<SongItem>().orEmpty()
-                    val explicitFiltered = if (hideExplicit) rawVideos.filter { !it.explicit } else rawVideos
-                    val filteredVideos = explicitFiltered.filter { minSongDurationSec <= 0 || it.duration == null || it.duration >= minSongDurationSec }
-                    filteredVideos.forEach { items.add(SearchResultItem.SongItem(it.toNativeSong())) }
-                }
-            }
-            SearchFilterType.SONGS -> {
-                val result = YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()
-                lastContinuationToken = result?.continuation
-                var rawSongs = result?.items?.filterIsInstance<SongItem>()?.filterVideo(shouldFilterVideos).orEmpty()
-
-                if (rawSongs.isEmpty()) {
-                    val summaryResult = YouTube.searchSummary(query).getOrNull()
-                    val summarySongs = summaryResult?.summaries?.flatMap { it.items }?.filterIsInstance<SongItem>()?.filterVideo(shouldFilterVideos).orEmpty()
-                    if (summarySongs.isNotEmpty()) {
-                        rawSongs = summarySongs
-                    } else {
-                        val videoResult = YouTube.search(query, YouTube.SearchFilter.FILTER_VIDEO).getOrNull()
-                        rawSongs = videoResult?.items?.filterIsInstance<SongItem>().orEmpty()
-                    }
-                }
-
-                val explicitFiltered = if (hideExplicit) rawSongs.filter { !it.explicit } else rawSongs
-                val filteredSongs = explicitFiltered.filter { minSongDurationSec <= 0 || it.duration == null || it.duration >= minSongDurationSec }
-                filteredSongs.distinctBy { it.id }.forEach { items.add(SearchResultItem.SongItem(it.toNativeSong())) }
-            }
-            SearchFilterType.ARTISTS -> {
-                val result = YouTube.search(query, YouTube.SearchFilter.FILTER_ARTIST).getOrNull()
-                lastContinuationToken = result?.continuation
-                var artists = result?.items?.filterIsInstance<ArtistItem>().orEmpty()
-                if (artists.isEmpty()) {
-                    val summaryResult = YouTube.searchSummary(query).getOrNull()
-                    artists = summaryResult?.summaries?.flatMap { it.items }?.filterIsInstance<ArtistItem>().orEmpty()
-                }
-                artists.forEach { a ->
-                    val aId = ytArtistId(a.title)
-                    artistIdMap[aId] = a.id
-                    artistNameMap[aId] = a.title
-                    items.add(SearchResultItem.ArtistItem(Artist(id = aId, name = a.title, songCount = 0, imageUrl = a.thumbnail, channelId = a.id)))
-                }
-            }
-            SearchFilterType.ALBUMS -> {
-                val result = YouTube.search(query, YouTube.SearchFilter.FILTER_ALBUM).getOrNull()
-                lastContinuationToken = result?.continuation
-                var albums = result?.items?.filterIsInstance<AlbumItem>().orEmpty()
-                if (albums.isEmpty()) {
-                    val summaryResult = YouTube.searchSummary(query).getOrNull()
-                    albums = summaryResult?.summaries?.flatMap { it.items }?.filterIsInstance<AlbumItem>().orEmpty()
-                }
-                albums.forEach { a ->
-                    val longId = ytAlbumId(a.title)
-                    val artistStr = a.artists?.joinToString { it.name }.orEmpty()
-                    albumIdMap[longId] = a.browseId
-                    albumNameMap[longId] = a.title to artistStr
-                    items.add(SearchResultItem.AlbumItem(Album(id = longId, title = a.title,
-                        artist = artistStr, year = a.year ?: 0,
-                        dateAdded = System.currentTimeMillis(), albumArtUriString = a.thumbnail, songCount = 0)))
-                }
-            }
-            SearchFilterType.PLAYLISTS -> {
-                val result = YouTube.search(query, YouTube.SearchFilter.FILTER_FEATURED_PLAYLIST).getOrNull()
-                lastContinuationToken = result?.continuation
-                var playlists = result?.items?.filterIsInstance<PlaylistItem>().orEmpty()
-                if (playlists.isEmpty()) {
-                    val summaryResult = YouTube.searchSummary(query).getOrNull()
-                    playlists = summaryResult?.summaries?.flatMap { it.items }?.filterIsInstance<PlaylistItem>().orEmpty()
-                }
-                playlists.forEach { p ->
-                    items.add(SearchResultItem.PlaylistItem(Playlist(id = p.id, name = p.title, songIds = emptyList(), coverImageUri = p.thumbnail, source = "YOUTUBE")))
-                }
-            }
-            SearchFilterType.VIDEOS -> {
-                val result = YouTube.search(query, YouTube.SearchFilter.FILTER_VIDEO).getOrNull()
-                lastContinuationToken = result?.continuation
-                val rawVideos = result?.items?.filterIsInstance<SongItem>().orEmpty()
-                val explicitFiltered = if (hideExplicit) rawVideos.filter { !it.explicit } else rawVideos
-                val filteredVideos = explicitFiltered.filter { minSongDurationSec <= 0 || it.duration == null || it.duration >= minSongDurationSec }
-                filteredVideos.distinctBy { it.id }.forEach { items.add(SearchResultItem.SongItem(it.toNativeSong())) }
-            }
-        }
-        return items
-    }
+    fun loadMoreSearch() {}
 
     fun updateSearchFilter(filterType: SearchFilterType) {
         if (_selectedSearchFilter.value != filterType) {
