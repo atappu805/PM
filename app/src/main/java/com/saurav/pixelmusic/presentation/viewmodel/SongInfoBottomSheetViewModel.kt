@@ -8,7 +8,6 @@ import com.saurav.pixelmusic.data.model.Artist
 import com.saurav.pixelmusic.data.model.Song
 import com.saurav.pixelmusic.utils.AudioMeta
 import com.saurav.pixelmusic.utils.AudioMetaUtils
-import saurav.shru.pixelmusic.innertube.YouTube
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -83,42 +82,5 @@ class SongInfoBottomSheetViewModel @Inject constructor(
         }
     }
 
-    private fun getCloudProviderLabel(contentUriString: String): String? {
-        return when {
-            contentUriString.startsWith("youtube://") || contentUriString.contains("youtube") -> "YouTube"
-            else -> null
-        }
-    }
-
-    fun likeOnYouTube(song: Song, like: Boolean, onResult: (Boolean) -> Unit) {
-        val videoId = song.youtubeId ?: if (song.contentUriString.startsWith("youtube://")) {
-            song.contentUriString.substringAfter("youtube://")
-        } else if (song.id.startsWith("youtube_")) {
-            song.id.substringAfter("youtube_")
-        } else {
-            onResult(false)
-            return
-        }
-        viewModelScope.launch {
-            val result = YouTube.likeVideo(videoId, like)
-            onResult(result.isSuccess)
-        }
-    }
-
-    fun addToYouTubePlaylist(playlistId: String, song: Song, onResult: (String?) -> Unit) {
-        val videoId = song.youtubeId ?: if (song.contentUriString.startsWith("youtube://")) {
-            song.contentUriString.substringAfter("youtube://")
-        } else if (song.id.startsWith("youtube_")) {
-            song.id.substringAfter("youtube_")
-        } else {
-            onResult(null)
-            return
-        }
-        viewModelScope.launch {
-            val result = YouTube.addToPlaylist(playlistId, videoId)
-            onResult(result.getOrNull())
-        }
-    }
-
-    fun isLoggedIn(): Boolean = YouTube.hasLoginCookie()
+    private fun getCloudProviderLabel(contentUriString: String): String? = null
 }

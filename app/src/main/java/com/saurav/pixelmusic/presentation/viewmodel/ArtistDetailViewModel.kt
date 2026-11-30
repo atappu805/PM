@@ -29,16 +29,6 @@ import kotlinx.coroutines.launch
 import com.saurav.pixelmusic.data.database.toArtist
 import com.saurav.pixelmusic.data.database.toSong
 import com.saurav.pixelmusic.data.preferences.UserPreferencesRepository
-import com.saurav.pixelmusic.data.remote.youtube.toNativeSong
-import saurav.shru.pixelmusic.innertube.YouTube as InnerTubeYouTube
-import saurav.shru.pixelmusic.innertube.models.SongItem
-import saurav.shru.pixelmusic.innertube.models.AlbumItem
-import saurav.shru.pixelmusic.innertube.models.AlbumReleaseType
-import saurav.shru.pixelmusic.innertube.models.ArtistItem
-import saurav.shru.pixelmusic.innertube.models.BrowseEndpoint
-import saurav.shru.pixelmusic.innertube.pages.ArtistPage
-import saurav.shru.pixelmusic.innertube.pages.ArtistSection
-import saurav.shru.pixelmusic.innertube.pages.SearchResult
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -64,9 +54,6 @@ data class ArtistDetailUiState(
     val artistDescription: String? = null,
     val subscriberCount: String? = null,
     val browseId: String? = null,
-    val albumsMoreEndpoint: BrowseEndpoint? = null,
-    val singlesMoreEndpoint: BrowseEndpoint? = null,
-    val songsMoreEndpoint: BrowseEndpoint? = null,
     val allItems: List<ArtistAlbumSection> = emptyList(),
     val isAllItemsLoading: Boolean = false,
     val allItemsContinuation: String? = null,
@@ -122,15 +109,7 @@ class ArtistDetailViewModel @Inject constructor(
             val isCurrentlySubscribed = currentSubscribed.contains(artistIdStr)
             val subscribe = !isCurrentlySubscribed
 
-            if (browseId != null) {
-                try {
-                    withContext(Dispatchers.IO) {
-                        InnerTubeYouTube.subscribeChannel(browseId, subscribe)
-                    }
-                } catch (e: Exception) {
-                    Log.e("ArtistDetailViewModel", "Failed to toggle remote subscription", e)
-                }
-            }
+
 
             userPreferencesRepository.subscribeArtist(artistIdStr, subscribe)
             if (browseId != null && browseId != artistIdStr) {
@@ -175,193 +154,8 @@ class ArtistDetailViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
                 val numericId = artistIdStr.toLongOrNull()
-                var browseId: String? = null
-                if (numericId == null || artistIdStr.startsWith("UC") || artistIdStr.startsWith("LA") || artistIdStr.startsWith("MPLA")) {
-                    browseId = artistIdStr
-                } else {
-                    val mappedChannelId = SearchStateHolder.artistIdMap[numericId]?.takeIf { it.isNotBlank() }
-                    val localArtist = musicRepository.getArtistById(numericId).first()
-                    val directChannelId = mappedChannelId ?: localArtist?.channelId?.takeIf { it.isNotBlank() }
-                    if (directChannelId != null) {
-                        browseId = directChannelId
-                    } else {
-                        val candidateName = localArtist?.name?.takeIf { it.isNotBlank() }
-                            ?: SearchStateHolder.artistNameMap[numericId]?.takeIf { it.isNotBlank() }
-                        if (candidateName != null) {
-                            val primaryArtistName = candidateName.split(
-                                ", ", " & ", " feat.", " feat ", " Feat.", " Feat ", " FT.", " FT ", " ft.", " ft "
-                            ).firstOrNull()?.trim() ?: candidateName
-
-                            val searchResult = withContext(Dispatchers.IO) {
-                                InnerTubeYouTube.search(primaryArtistName, InnerTubeYouTube.SearchFilter.FILTER_ARTIST).getOrNull()
-                            }
-                            val artistItem = searchResult?.items?.find { it is ArtistItem } as? ArtistItem
-                            browseId = artistItem?.id
-                            if (browseId != null) {
-                                SearchStateHolder.artistIdMap[numericId] = browseId
-                            }
-                        }
-                    }
-                }
-
-                if (browseId != null && (browseId.startsWith("UC") || browseId.startsWith("LA") || browseId.startsWith("MPLA") || numericId == null)) {
-                    val artistPageResult = withContext(Dispatchers.IO) {
-                        InnerTubeYouTube.artist(browseId)
-                    }
-
-                    artistPageResult.onSuccess { artistPage ->
-                        val artistItem = artistPage.artist
-
-                        // ── Popular Songs: support localized section titles & shelf detection ──
-                        val ytSongsSection = artistPage.sections.find { section ->
-                            section.isSongsSection ||
-                                section.title.contains("Songs", ignoreCase = true) ||
-                                section.title.contains("Popular", ignoreCase = true) ||
-                                section.title.contains("Top", ignoreCase = true) ||
-                                section.title.contains("गाने") ||
-                                section.title.contains("गीत")
-                        } ?: artistPage.sections.firstOrNull { section ->
-                            section.items.isNotEmpty() && section.items.all { it is SongItem }
-                        }
-
-                        val ytPopularSongs = ytSongsSection?.items?.mapNotNull { item ->
-                            (item as? SongItem)?.toNativeSong()
-                        } ?: emptyList()
-
-                        if (ytPopularSongs.isNotEmpty()) {
-                            withContext(Dispatchers.IO) {
-                                runCatching { musicRepository.insertYoutubeSongs(ytPopularSongs) }
-                            }
-                        }
-
-                        val resolvedLocalArtistId = numericId ?: withContext(Dispatchers.IO) {
-                            runCatching { musicRepository.getArtistIdByName(artistItem.title) }.getOrNull()
-                        }
-                        val localSongs = if (resolvedLocalArtistId != null) {
-                            runCatching { musicRepository.getSongsForArtist(resolvedLocalArtistId).first() }.getOrDefault(emptyList())
-                        } else emptyList()
-                        val deviceLocalSongs = localSongs.filter { !it.contentUriString.startsWith("youtube://") }
-
-                        val popularSongs = (deviceLocalSongs + ytPopularSongs + if (ytPopularSongs.isEmpty()) localSongs else emptyList())
-                            .distinctBy { it.id }
-                            .take(10)
-
-                        val localCount = withContext(Dispatchers.IO) {
-                            runCatching {
-                                musicDao.getLocalSongCountByArtistName(artistItem.title)
-                            }.getOrDefault(0)
-                        }
-
-                        val artistModel = Artist(
-                            id = browseId.hashCode().toLong(),
-                            name = artistItem.title,
-                            songCount = if (popularSongs.isNotEmpty()) maxOf(localCount, popularSongs.size) else localCount,
-                            imageUrl = artistItem.thumbnail,
-                            channelId = browseId
-                        )
-
-                        fun AlbumItem.toAlbumSection(sectionType: ArtistSectionType): ArtistAlbumSection {
-                            val sectionAlbumId = this.browseId.hashCode().toLong()
-                            SearchStateHolder.albumIdMap[sectionAlbumId] = this.browseId
-                            return ArtistAlbumSection(
-                                albumId = sectionAlbumId,
-                                title = this.title,
-                                year = this.year,
-                                albumArtUriString = this.thumbnail,
-                                browseId = this.browseId,
-                                songs = emptyList(),
-                                sectionType = sectionType
-                            )
-                        }
-
-                        fun ArtistSection.isSinglesTitle(): Boolean {
-                            val t = title.trim()
-                            if (t.contains("Single", ignoreCase = true) ||
-                                t.contains("EP", ignoreCase = true) ||
-                                t.contains("सिंगल") ||
-                                t.contains("ईपी") ||
-                                t.contains("Sencillo", ignoreCase = true) ||
-                                t.contains("シングル") ||
-                                t.contains("싱글") ||
-                                t.contains("单曲") ||
-                                t.contains("Сингл", ignoreCase = true)
-                            ) return true
-                            val albumItems = items.filterIsInstance<AlbumItem>()
-                            return albumItems.isNotEmpty() && albumItems.all {
-                                it.releaseType == AlbumReleaseType.SINGLE || it.releaseType == AlbumReleaseType.EP
-                            }
-                        }
-
-                        fun ArtistSection.isAlbumsTitle(): Boolean {
-                            val t = title.trim()
-                            return t.contains("Album", ignoreCase = true) ||
-                                t.contains("Release", ignoreCase = true) ||
-                                t.contains("एल्बम") ||
-                                t.contains("रिलीज़") ||
-                                t.contains("Álbum", ignoreCase = true) ||
-                                t.contains("Alben", ignoreCase = true) ||
-                                t.contains("アルバム") ||
-                                t.contains("앨범") ||
-                                t.contains("专辑") ||
-                                t.contains("Альбом", ignoreCase = true)
-                        }
-
-                        val allAlbumSections = artistPage.sections.filter { section ->
-                            section.items.any { it is AlbumItem }
-                        }
-
-                        val albumsSection = allAlbumSections.firstOrNull { it.isAlbumsTitle() && !it.isSinglesTitle() }
-                            ?: allAlbumSections.firstOrNull { !it.isSinglesTitle() }
-                        val albumSections = albumsSection?.items?.mapNotNull { item ->
-                            (item as? AlbumItem)?.toAlbumSection(ArtistSectionType.ALBUM)
-                        }.orEmpty()
-
-                        val singlesSection = allAlbumSections.firstOrNull { it != albumsSection && it.isSinglesTitle() }
-                            ?: allAlbumSections.firstOrNull { it != albumsSection }
-                        val singlesAndEPs = singlesSection?.items?.mapNotNull { item ->
-                            (item as? AlbumItem)?.toAlbumSection(ArtistSectionType.SINGLE_EP)
-                        }.orEmpty()
-
-                        val effectiveImageUrl = artistItem.thumbnail
-                        val newScheme = if (!effectiveImageUrl.isNullOrBlank()) {
-                            try {
-                                themeStateHolder.getOrGenerateColorScheme(effectiveImageUrl)
-                            } catch (e: Exception) {
-                                null
-                            }
-                        } else null
-
-                        _artistColorScheme.value = newScheme
-                        _uiState.value = ArtistDetailUiState(
-                            artist = artistModel,
-                            songs = popularSongs,
-                            popularSongs = popularSongs,
-                            albumSections = albumSections,
-                            singlesAndEPs = singlesAndEPs,
-                            effectiveImageUrl = effectiveImageUrl,
-                            isLoading = false,
-                            isOnlineArtist = true,
-                            artistDescription = artistPage.description,
-                            subscriberCount = artistItem.subscriberCountText,
-                            browseId = browseId,
-                            albumsMoreEndpoint = albumsSection?.moreEndpoint,
-                            singlesMoreEndpoint = singlesSection?.moreEndpoint,
-                            songsMoreEndpoint = ytSongsSection?.moreEndpoint
-                        )
-                    }.onFailure { e ->
-                        if (numericId != null) {
-                            loadLocalArtistFallback(numericId, e)
-                        } else {
-                            _uiState.update {
-                                it.copy(
-                                    error = context.getString(R.string.error_loading_artist, e.localizedMessage ?: ""),
-                                    isLoading = false
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    val id = numericId ?: return@launch
+                if (numericId != null) {
+                    val id = numericId
                     val artistDetailsFlow = musicRepository.getArtistById(id)
                     val artistSongsFlow = musicRepository.getSongsForArtist(id)
 
@@ -575,206 +369,21 @@ class ArtistDetailViewModel @Inject constructor(
     private var allItemsJob: Job? = null
 
     fun loadAllItems(type: String) {
-        val endpoint = if (type == "singles") {
-            _uiState.value.singlesMoreEndpoint
+        val initialItems = if (type == "singles") {
+            _uiState.value.singlesAndEPs
         } else {
-            _uiState.value.albumsMoreEndpoint
+            _uiState.value.albumSections
         }
-
-        if (endpoint == null) {
-            val initialItems = if (type == "singles") {
-                _uiState.value.singlesAndEPs
-            } else {
-                _uiState.value.albumSections
-            }
-            _uiState.update { it.copy(allItems = initialItems, allItemsContinuation = null, isAllItemsLoading = false) }
-            return
-        }
-
-        allItemsJob?.cancel()
-        allItemsJob = viewModelScope.launch {
-            _uiState.update { it.copy(isAllItemsLoading = true, allItems = emptyList(), allItemsContinuation = null, allItemsError = null) }
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    InnerTubeYouTube.artistItems(endpoint)
-                }
-                result.onSuccess { page ->
-                    val mappedItems = page.items.mapNotNull { item ->
-                        when (item) {
-                            is AlbumItem -> ArtistAlbumSection(
-                                albumId = item.browseId.hashCode().toLong(),
-                                title = item.title,
-                                year = item.year,
-                                albumArtUriString = item.thumbnail,
-                                browseId = item.browseId,
-                                songs = emptyList(),
-                                sectionType = if (type == "singles") ArtistSectionType.SINGLE_EP else ArtistSectionType.ALBUM
-                            )
-                            else -> null
-                        }
-                    }
-                    _uiState.update {
-                        it.copy(
-                            allItems = mappedItems,
-                            allItemsContinuation = page.continuation,
-                            isAllItemsLoading = false
-                        )
-                    }
-                }.onFailure { e ->
-                    _uiState.update {
-                        it.copy(
-                            allItemsError = e.localizedMessage,
-                            isAllItemsLoading = false
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        allItemsError = e.localizedMessage,
-                        isAllItemsLoading = false
-                    )
-                }
-            }
-        }
+        _uiState.update { it.copy(allItems = initialItems, allItemsContinuation = null, isAllItemsLoading = false) }
     }
 
-    fun loadMoreAllItems(type: String) {
-        val continuation = _uiState.value.allItemsContinuation ?: return
-        if (_uiState.value.isAllItemsLoading) return
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isAllItemsLoading = true) }
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    InnerTubeYouTube.artistItemsContinuation(continuation)
-                }
-                result.onSuccess { page ->
-                    val mappedItems = page.items.mapNotNull { item ->
-                        when (item) {
-                            is AlbumItem -> ArtistAlbumSection(
-                                albumId = item.browseId.hashCode().toLong(),
-                                title = item.title,
-                                year = item.year,
-                                albumArtUriString = item.thumbnail,
-                                browseId = item.browseId,
-                                songs = emptyList(),
-                                sectionType = if (type == "singles") ArtistSectionType.SINGLE_EP else ArtistSectionType.ALBUM
-                            )
-                            else -> null
-                        }
-                    }
-                    _uiState.update {
-                        it.copy(
-                            allItems = it.allItems + mappedItems,
-                            allItemsContinuation = page.continuation,
-                            isAllItemsLoading = false
-                        )
-                    }
-                }.onFailure { e ->
-                    _uiState.update {
-                        it.copy(
-                            allItemsError = e.localizedMessage,
-                            isAllItemsLoading = false
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        allItemsError = e.localizedMessage,
-                        isAllItemsLoading = false
-                    )
-                }
-            }
-        }
-    }
-
-    private var popularSongsAllJob: Job? = null
+    fun loadMoreAllItems(type: String) {}
 
     fun loadAllPopularSongs() {
-        val endpoint = _uiState.value.songsMoreEndpoint
-        if (endpoint == null) {
-            _uiState.update { it.copy(popularSongsAll = it.popularSongs, popularSongsAllContinuation = null, isPopularSongsAllLoading = false) }
-            return
-        }
-
-        popularSongsAllJob?.cancel()
-        popularSongsAllJob = viewModelScope.launch {
-            _uiState.update { it.copy(isPopularSongsAllLoading = true, popularSongsAll = emptyList(), popularSongsAllContinuation = null, popularSongsAllError = null) }
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    InnerTubeYouTube.artistItems(endpoint)
-                }
-                result.onSuccess { page ->
-                    val mappedSongs = page.items.mapNotNull { item ->
-                        (item as? SongItem)?.toNativeSong()
-                    }
-                    _uiState.update {
-                        it.copy(
-                            popularSongsAll = mappedSongs,
-                            popularSongsAllContinuation = page.continuation,
-                            isPopularSongsAllLoading = false
-                        )
-                    }
-                }.onFailure { e ->
-                    _uiState.update {
-                        it.copy(
-                            popularSongsAllError = e.localizedMessage,
-                            isPopularSongsAllLoading = false
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        popularSongsAllError = e.localizedMessage,
-                        isPopularSongsAllLoading = false
-                    )
-                }
-            }
-        }
+        _uiState.update { it.copy(popularSongsAll = it.popularSongs, popularSongsAllContinuation = null, isPopularSongsAllLoading = false) }
     }
 
-    fun loadMorePopularSongs() {
-        val continuation = _uiState.value.popularSongsAllContinuation ?: return
-        if (_uiState.value.isPopularSongsAllLoading) return
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isPopularSongsAllLoading = true) }
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    InnerTubeYouTube.artistItemsContinuation(continuation)
-                }
-                result.onSuccess { page ->
-                    val mappedSongs = page.items.mapNotNull { item ->
-                        (item as? SongItem)?.toNativeSong()
-                    }
-                    _uiState.update {
-                        it.copy(
-                            popularSongsAll = it.popularSongsAll + mappedSongs,
-                            popularSongsAllContinuation = page.continuation,
-                            isPopularSongsAllLoading = false
-                        )
-                    }
-                }.onFailure { e ->
-                    _uiState.update {
-                        it.copy(
-                            popularSongsAllError = e.localizedMessage,
-                            isPopularSongsAllLoading = false
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        popularSongsAllError = e.localizedMessage,
-                        isPopularSongsAllLoading = false
-                    )
-                }
-            }
-        }
-    }
+    fun loadMorePopularSongs() {}
 }
 
 private val songDisplayComparator = compareBy<Song> { it.discNumber ?: 1 }

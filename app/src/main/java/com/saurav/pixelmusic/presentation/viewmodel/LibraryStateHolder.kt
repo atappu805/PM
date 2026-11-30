@@ -122,9 +122,10 @@ class LibraryStateHolder @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val artistsPagingFlow: Flow<androidx.paging.PagingData<Artist>> =
-        _currentArtistSortOption.flatMapLatest { sortOption ->
-            // Show only YouTube Music artists — individual artists from the user's YT library/subscriptions.
-            musicRepository.getPaginatedYouTubeOnlyArtists(sortOption)
+        combine(_currentArtistSortOption, effectiveStorageFilter) { sortOption, filter ->
+            sortOption to filter
+        }.flatMapLatest { (sortOption, filter) ->
+            musicRepository.getPaginatedArtists(sortOption, filter)
         }.flowOn(Dispatchers.IO)
 
     @OptIn(ExperimentalCoroutinesApi::class)

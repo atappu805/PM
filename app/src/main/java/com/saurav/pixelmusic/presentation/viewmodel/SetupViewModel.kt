@@ -33,7 +33,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import java.io.File
-import com.saurav.pixelmusic.data.remote.youtube.DatastoreRepository
 
 
 
@@ -73,7 +72,6 @@ sealed interface SetupEvent {
 class SetupViewModel @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val themePreferencesRepository: ThemePreferencesRepository,
-    private val datastoreRepository: com.saurav.pixelmusic.data.remote.youtube.DatastoreRepository,
     private val syncManager: SyncManager,
     private val backupManager: BackupManager,
     private val musicRepository: MusicRepository,
@@ -144,16 +142,7 @@ class SetupViewModel @Inject constructor(
             }
         }
 
-        viewModelScope.launch {
-            datastoreRepository.ytUsername.collect { value ->
-                _uiState.update { it.copy(ytUsername = value) }
-            }
-        }
-        viewModelScope.launch {
-            datastoreRepository.ytAvatarUrl.collect { value ->
-                _uiState.update { it.copy(ytAvatarUrl = value) }
-            }
-        }
+
     }
     
     private data class SetupPrefsUpdate(
@@ -429,13 +418,5 @@ class SetupViewModel @Inject constructor(
         }
     }
 
-    fun saveInnerTubeTokens(cookieString: String, dataSyncId: String) {
-        viewModelScope.launch {
-            datastoreRepository.saveCookies(com.saurav.pixelmusic.data.model.youtube.Cookies(cookieString.trim()))
-            datastoreRepository.saveDataSyncId(dataSyncId.trim())
-            
-            // Actually save the profile to the datastore so it persists across the entire app!
-            datastoreRepository.saveYtProfile("InnerTube User", "", "")
-        }
-    }
+
 }
