@@ -149,8 +149,6 @@ class ColorSchemeProcessor @Inject constructor(
                         accuracyLevel = colorAccuracyLevel
                     )
                 )
-                // Recycle immediately after pixel access — we only need the seed color.
-                bitmap.recycle()
                 generateColorSchemeFromSeed(
                     seedColor = seed,
                     paletteStyle = paletteStyle
