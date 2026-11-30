@@ -589,8 +589,6 @@ fun CreatePlaylistDialogRedesigned(
     onCreate: (String, String) -> Unit,
     onGenerateClick: () -> Unit
 ) {
-    val playlistViewModel: PlaylistViewModel = hiltViewModel()
-    val isYoutubeLoggedIn by playlistViewModel.youtubeLoggedInFlow.collectAsStateWithLifecycle(initialValue = false)
     var privacyStatus by remember { mutableStateOf("LOCAL") }
     var playlistName by remember { mutableStateOf("") }
 
@@ -667,49 +665,7 @@ fun CreatePlaylistDialogRedesigned(
                         )
                     )
 
-                    if (isYoutubeLoggedIn) {
-                        listOf(
-                            "PRIVATE" to "Private",
-                            "UNLISTED" to "Unlisted",
-                            "PUBLIC" to "Public"
-                        ).forEach { (status, label) ->
-                            val isSelected = privacyStatus == status
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { privacyStatus = status },
-                                label = { Text(label) },
-                                leadingIcon = {
-                                    if (status == "PRIVATE") {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Lock,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    } else {
-                                        Icon(
-                                            painter = painterResource(
-                                                if (status == "UNLISTED") R.drawable.rounded_link_24 else R.drawable.rounded_public_24
-                                            ),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
-                            )
-                        }
-                    } else {
-                        Text(
-                            text = "Sign in to YT for Cloud sync",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                            modifier = Modifier.align(Alignment.CenterVertically).padding(start = 4.dp),
-                            fontFamily = GoogleSansRounded
-                        )
-                    }
+
                 }
 
                 Row(

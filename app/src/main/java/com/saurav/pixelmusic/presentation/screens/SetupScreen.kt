@@ -170,8 +170,6 @@ import androidx.navigation.NavController
 import com.saurav.pixelmusic.presentation.navigation.navigateSafely
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material.icons.rounded.CheckCircle
-import com.saurav.pixelmusic.presentation.screens.AdvancedTokenLoginDialog
-import com.saurav.pixelmusic.presentation.screens.youtube.AuthViewModel
 import com.saurav.pixelmusic.ui.effects.successSweepEffect
 
 @OptIn(ExperimentalPermissionsApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -192,7 +190,6 @@ fun SetupScreen(
     val isExplorerReady by setupViewModel.isExplorerReady.collectAsStateWithLifecycle()
     val isCurrentDirectoryResolved by setupViewModel.isCurrentDirectoryResolved.collectAsStateWithLifecycle()
     var selectedBackupUri by remember { mutableStateOf<Uri?>(null) }
-    var showAdvancedYtLoginDialog by remember { mutableStateOf(false) }
     var showCornerRadiusOverlay by remember { mutableStateOf(false) }
 
     // AGSL Sweep state
@@ -391,14 +388,7 @@ fun SetupScreen(
                                 navigateToPage(pagerState.currentPage + 1)
                             }
                         )
-                        SetupPage.Login -> LoginPage(
-                            uiState = uiState,
-                            onLoginClick = {
-                                isWaitingForAuthReturn = true
-                                navController.navigateSafely(com.saurav.pixelmusic.presentation.navigation.Screen.YoutubeAuth.createRoute())
-                            },
-                            onAdvancedLoginClick = { showAdvancedYtLoginDialog = true }
-                        )
+                        SetupPage.Login -> Unit
                         SetupPage.DirectorySelection -> DirectorySelectionPage(
                             uiState = uiState,
                             currentPath = currentPath,
@@ -502,21 +492,7 @@ fun SetupScreen(
             }
         }
 
-        if (showAdvancedYtLoginDialog) {
-            val authViewModel: AuthViewModel = hiltViewModel()
-            val fullToken by authViewModel.getFullTokenString().collectAsStateWithLifecycle(initialValue = "")
 
-            AdvancedTokenLoginDialog(
-                currentCookie = fullToken,
-                onDismiss = { showAdvancedYtLoginDialog = false },
-                onSaveToken = { token ->
-                    showAdvancedYtLoginDialog = false
-                    authViewModel.saveManualCookie(token)
-                    triggerSweepAnimation = true
-                    Toast.makeText(context, "Cookie saved! Linking account...", Toast.LENGTH_SHORT).show()
-                }
-            )
-        }
 
         val restorePlan = uiState.restorePlan
         if (restorePlan != null && selectedBackupUri != null) {
@@ -887,7 +863,6 @@ private fun buildSetupPages(sdkInt: Int): List<SetupPage> {
     }
 
     pages += SetupPage.BackupRestore
-    pages += SetupPage.Login
     pages += SetupPage.DirectorySelection
     pages += SetupPage.ThemeSelection
     pages += SetupPage.PaletteSelection

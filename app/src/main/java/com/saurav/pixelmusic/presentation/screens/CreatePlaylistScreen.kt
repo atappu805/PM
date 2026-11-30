@@ -286,8 +286,6 @@ private fun CreatePlaylistContent(
 ) {
     val context = LocalContext.current
 
-    val playlistViewModel: PlaylistViewModel = hiltViewModel()
-    val isYoutubeLoggedIn by playlistViewModel.youtubeLoggedInFlow.collectAsStateWithLifecycle(initialValue = false)
     var privacyStatus by remember { mutableStateOf("LOCAL") }
 
     // Shared State
@@ -695,7 +693,6 @@ private fun CreatePlaylistContent(
                      onSmartRuleChange = { selectedSmartRule = it },
                      privacyStatus = privacyStatus,
                      onPrivacyStatusChange = { privacyStatus = it },
-                     isYoutubeLoggedIn = isYoutubeLoggedIn,
                      onGenerateClick = onGenerateClick
                  )
             } else {
@@ -974,7 +971,6 @@ private fun PlaylistFormContent(
     onSmartRuleChange: (SmartPlaylistRule) -> Unit,
     privacyStatus: String = "LOCAL",
     onPrivacyStatusChange: (String) -> Unit = {},
-    isYoutubeLoggedIn: Boolean = false,
     onGenerateClick: (() -> Unit)? = null
 ) {
     if (showCropUi && imageBitmap != null) {
@@ -1222,96 +1218,7 @@ private fun PlaylistFormContent(
                             color = MaterialTheme.colorScheme.onSurface
                         )
 
-                        if (isYoutubeLoggedIn) {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    CreatePlaylistGlowPill(
-                                        label = "Local",
-                                        selected = privacyStatus == "LOCAL",
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onPrivacyStatusChange("LOCAL")
-                                        },
-                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                        selectedContentColor = MaterialTheme.colorScheme.onPrimary,
-                                        leadingIcon = { tint ->
-                                            Icon(
-                                                painter = painterResource(id = R.drawable.ic_phonef),
-                                                contentDescription = null,
-                                                tint = tint,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    CreatePlaylistGlowPill(
-                                        label = "Private",
-                                        selected = privacyStatus == "PRIVATE",
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onPrivacyStatusChange("PRIVATE")
-                                        },
-                                        selectedContainerColor = MaterialTheme.colorScheme.tertiary,
-                                        selectedContentColor = MaterialTheme.colorScheme.onTertiary,
-                                        leadingIcon = { tint ->
-                                            Icon(
-                                                imageVector = Icons.Rounded.Lock,
-                                                contentDescription = null,
-                                                tint = tint,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    CreatePlaylistGlowPill(
-                                        label = "Unlisted",
-                                        selected = privacyStatus == "UNLISTED",
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onPrivacyStatusChange("UNLISTED")
-                                        },
-                                        selectedContainerColor = MaterialTheme.colorScheme.tertiary,
-                                        selectedContentColor = MaterialTheme.colorScheme.onTertiary,
-                                        leadingIcon = { tint ->
-                                            Icon(
-                                                painter = painterResource(R.drawable.rounded_link_24),
-                                                contentDescription = null,
-                                                tint = tint,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    CreatePlaylistGlowPill(
-                                        label = "Public",
-                                        selected = privacyStatus == "PUBLIC",
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onPrivacyStatusChange("PUBLIC")
-                                        },
-                                        selectedContainerColor = MaterialTheme.colorScheme.tertiary,
-                                        selectedContentColor = MaterialTheme.colorScheme.onTertiary,
-                                        leadingIcon = { tint ->
-                                            Icon(
-                                                painter = painterResource(R.drawable.rounded_public_24),
-                                                contentDescription = null,
-                                                tint = tint,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
-                        } else {
+                        if (true) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1336,7 +1243,7 @@ private fun PlaylistFormContent(
                                     }
                                 )
                                 Text(
-                                    text = "Sign in to YT for Cloud sync",
+                                    text = "Local device playlist",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                                     fontFamily = GoogleSansRounded
