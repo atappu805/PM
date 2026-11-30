@@ -649,76 +649,7 @@ fun SongInfoBottomSheet(
                                             }
                                         }
 
-                                        if (song.youtubeId != null) {
-                                            val isYouTubeSong = !song.youtubeId.isNullOrEmpty() ||
-                                                    song.contentUriString.startsWith("youtube://") ||
-                                                    song.id.startsWith("youtube_")
-                                            if (isYouTubeSong) {
-                                                var isLikedState by remember(isFavorite) { mutableStateOf(isFavorite) }
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(IntrinsicSize.Min),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                                ) {
-                                                    FilledTonalButton(
-                                                        modifier = Modifier
-                                                            .weight(0.5f)
-                                                            .heightIn(min = 66.dp),
-                                                        colors = ButtonDefaults.filledTonalButtonColors(
-                                                            containerColor = if (isLikedState) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                                            contentColor = if (isLikedState) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                                        ),
-                                                        shape = CircleShape,
-                                                        onClick = {
-                                                            val targetState = !isLikedState
-                                                            if (!songInfoViewModel.isLoggedIn()) {
-                                                                Toast.show(context, "Please login to YouTube Music first", long = true)
-                                                            } else {
-                                                                songInfoViewModel.likeOnYouTube(song, targetState) { success ->
-                                                                    if (success) {
-                                                                        isLikedState = targetState
-                                                                        Toast.show(context, if (targetState) "Liked on YouTube" else "Removed Like from YouTube")
-                                                                        if (targetState != isFavorite) {
-                                                                            onToggleFavorite()
-                                                                        }
-                                                                    } else {
-                                                                        Toast.show(context, "Failed to update YouTube like")
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = if (isLikedState) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                                            contentDescription = "Like on YouTube"
-                                                        )
-                                                        Spacer(Modifier.width(8.dp))
-                                                        Text("Like on YouTube")
-                                                    }
 
-                                                    FilledTonalButton(
-                                                        modifier = Modifier
-                                                            .weight(0.5f)
-                                                            .heightIn(min = 66.dp),
-                                                        colors = ButtonDefaults.filledTonalButtonColors(
-                                                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                                        ),
-                                                        shape = CircleShape,
-                                                        onClick = { smoothDismiss { onAddToPlayList() } }
-                                                    ) {
-                                                        Icon(
-                                                            painter = painterResource(R.drawable.rounded_playlist_add_24),
-                                                            contentDescription = "Add to YouTube Playlist"
-                                                        )
-                                                        Spacer(Modifier.width(8.dp))
-                                                        Text("Add to YT Playlist")
-                                                    }
-                                                }
-                                            }
-                                        }
 
                                         Spacer(Modifier.navigationBarsPadding().height(80.dp))
                                     }
