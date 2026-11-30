@@ -305,8 +305,8 @@ constructor(
                     // Count total songs for the output
                     val totalSongs = musicDao.getSongCount().first()
 
-                    // --- LRC SCANNING PHASE ---
-                    val autoScanLrc = userPreferencesRepository.autoScanLrcFilesFlow.first()
+                    // --- LRC SCANNING PHASE (always automatic) ---
+                    val autoScanLrc = true
                     if (autoScanLrc) {
                         Timber.tag(TAG)
                             .i("Auto-scan LRC files enabled. Starting scan phase in chunks...")

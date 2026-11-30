@@ -1116,7 +1116,7 @@ constructor(
 
     val autoScanLrcFilesFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.AUTO_SCAN_LRC_FILES] ?: false
+                preferences[PreferencesKeys.AUTO_SCAN_LRC_FILES] ?: true
             }
 
     suspend fun setAutoScanLrcFiles(enabled: Boolean) {

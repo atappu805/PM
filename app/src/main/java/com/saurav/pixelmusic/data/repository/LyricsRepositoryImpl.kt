@@ -153,15 +153,23 @@ class LyricsRepositoryImpl @Inject constructor(
             try {
                 val lyrics = fetcher()
                 if (lyrics != null && lyrics.isValid()) {
-                    lyricsCache.put(cacheKey, lyrics)
-                    saveLocalLyricsJson(song, lyrics)
-                    return@withContext lyrics
+                    if (!lyrics.synced.isNullOrEmpty()) {
+                        lyricsCache.put(cacheKey, lyrics)
+                        saveLocalLyricsJson(song, lyrics)
+                        return@withContext lyrics
+                    } else if (fallbackStoredLyrics == null) {
+                        fallbackStoredLyrics = lyrics
+                    }
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Error fetching from source ${index + 1}: ${e.message}")
             }
         }
 
+        fallbackStoredLyrics?.let { plain ->
+            lyricsCache.put(cacheKey, plain)
+            saveLocalLyricsJson(song, plain)
+        }
         return@withContext fallbackStoredLyrics
     }
 
@@ -187,7 +195,8 @@ class LyricsRepositoryImpl @Inject constructor(
             val durationSec = if (song.duration > 0) (song.duration / 1000L).toInt() else -1
             val ytVideoId = song.youtubeId?.takeIf { it.length == 11 }
                 ?: song.id.removePrefix("youtube_").takeIf { it.length == 11 }
-            val pixelmusicResult = com.saurav.pixelmusic.lyrics.PixelMusicLyricsEngine.fetchBestLyrics(
+            val candidates = FilenameParser.candidates(song.title, song.displayArtist, song.path)
+            var pixelmusicResult = com.saurav.pixelmusic.lyrics.PixelMusicLyricsEngine.fetchBestLyrics(
                 context = context,
                 title = song.title,
                 artist = song.displayArtist,
@@ -206,6 +215,31 @@ class LyricsRepositoryImpl @Inject constructor(
                 }
             }
 
+            // Retry PixelMusicLyricsEngine with cleaned title/artist from FilenameParser when raw tags have noise
+            val cleanedCandidate = candidates.firstOrNull()
+            if (cleanedCandidate != null &&
+                (!cleanedCandidate.title.equals(song.title, ignoreCase = true) ||
+                 !(cleanedCandidate.artist ?: "").equals(song.displayArtist, ignoreCase = true))
+            ) {
+                pixelmusicResult = com.saurav.pixelmusic.lyrics.PixelMusicLyricsEngine.fetchBestLyrics(
+                    context = context,
+                    title = cleanedCandidate.title,
+                    artist = cleanedCandidate.artist ?: song.displayArtist,
+                    durationSec = durationSec,
+                    album = song.album.takeIf { it.isNotBlank() },
+                    youtubeId = ytVideoId,
+                )
+                if (pixelmusicResult != null && pixelmusicResult.lyrics.isValid()) {
+                    val isSynced = !pixelmusicResult.lyrics.synced.isNullOrEmpty()
+                    if (isSynced) {
+                        saveToDbAndCache(song, pixelmusicResult.rawLrc, isSynced = true)
+                        return@withContext pixelmusicResult.lyrics
+                    } else if (pixelmusicPlainFallback == null) {
+                        pixelmusicPlainFallback = pixelmusicResult.lyrics
+                    }
+                }
+            }
+
             // 2. Secondary fallback: existing SmartLyricsMatcher
             val localTrack = LocalTrack(
                 title = song.title,
@@ -213,8 +247,6 @@ class LyricsRepositoryImpl @Inject constructor(
                 durationSec = if (song.duration > 0) song.duration / 1000.0 else null,
                 album = null 
             )
-            
-            val candidates = FilenameParser.candidates(song.title, song.displayArtist, song.path)
             
             val hits = smartLyricsMatcher.search(localTrack, candidates)
             val eligibleHits = hits.filter { it.tier == MatchTier.AUTO_ACCEPT || it.tier == MatchTier.REVIEW }

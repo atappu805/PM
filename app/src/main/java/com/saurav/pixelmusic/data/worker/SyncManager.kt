@@ -306,7 +306,7 @@ class SyncManager @Inject constructor(
 
     companion object {
         private const val TAG = "SyncManager"
-        private const val MIN_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000L // 6 hours
+        private const val MIN_SYNC_INTERVAL_MS = 2 * 60 * 1000L // 2 minutes for automatic local sync
         private const val AUTO_SYNC_DEBOUNCE_MS = 3_000L
 
         private val CHANGE_PHASES = setOf(

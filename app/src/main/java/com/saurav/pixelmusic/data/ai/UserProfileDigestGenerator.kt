@@ -39,6 +39,7 @@ class UserProfileDigestGenerator @Inject constructor(
         val discoveryLimit = if (isSafeLimit) SAFE_DISCOVERY_LIMIT else FULL_DISCOVERY_LIMIT
 
         val summary = statsRepository.loadSummary(StatsTimeRange.ALL, allSongs)
+        val recentHistory = runCatching { statsRepository.loadPlaybackHistory(limit = 20) }.getOrDefault(emptyList())
         val playlists = playlistDao.observePlaylistsWithSongs().first()
         
         val sb = StringBuilder()
@@ -58,6 +59,14 @@ class UserProfileDigestGenerator @Inject constructor(
         val heavyRotation = summary.songs.filter { it.playCount > 1 }.take(5).map { "${it.title} by ${it.artist}".take(35) }
         if (heavyRotation.isNotEmpty()) {
             sb.append("HEAVY_ROTATION: ${heavyRotation.joinToString("; ")}\n")
+        }
+        val recentlyPlayedTitles = recentHistory.take(8).mapNotNull { entry ->
+            val t = entry.title.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val a = entry.artist.takeIf { it.isNotBlank() } ?: "Unknown"
+            "$t by $a".take(35)
+        }.distinct()
+        if (recentlyPlayedTitles.isNotEmpty()) {
+            sb.append("RECENTLY_PLAYED: ${recentlyPlayedTitles.joinToString("; ")}\n")
         }
         
         summary.dayListeningDistribution?.let { dist ->

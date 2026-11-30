@@ -335,28 +335,34 @@ class AiStateHolder @Inject constructor(
         val scope = this.scope ?: return
         val currentDailyMixSongs = dailyMixStateHolder.dailyMixSongs.value
 
-        scope.launch {
-            val allSongs = allSongsProvider?.invoke() ?: emptyList()
-            val favoriteIds = favoriteSongIdsProvider?.invoke() ?: emptySet()
-            if (prompt.isBlank()) {
-                toastEmitter?.invoke(context.getString(R.string.ai_prompt_empty))
-                return@launch
-            }
+        if (prompt.isBlank()) {
+            toastEmitter?.invoke(context.getString(R.string.ai_prompt_empty))
+            return
+        }
 
-            _isGeneratingAiPlaylist.value = true
-            _aiError.value = null
+        _isGeneratingAiPlaylist.value = true
+        _showAiGeneratingOverlay.value = true
+        _aiError.value = null
+        _aiSuccess.value = false
+        _aiStatus.value = "Analyzing your library & history..."
 
+        activePlaylistJob?.cancel()
+        activePlaylistJob = scope.launch {
             try {
-                _aiStatus.value = "Refining your Daily Mix..."
+                val allSongs = withContext(Dispatchers.IO) {
+                    allSongsProvider?.invoke() ?: emptyList()
+                }
+                val favoriteIds = favoriteSongIdsProvider?.invoke() ?: emptySet()
                 val desiredSize = currentDailyMixSongs.size.takeIf { it > 0 } ?: 25
                 val minLength = (desiredSize * 0.6).toInt().coerceAtLeast(10)
                 val maxLength = desiredSize.coerceAtLeast(20)
-                
+
                 _aiStatus.value = "Scanning for vibes..."
                 val candidatePool = dailyMixManager.generateDailyMix(
                     allSongs = allSongs,
                     favoriteSongIds = favoriteIds,
-                    limit = 100
+                    limit = 120,
+                    forceRefresh = true
                 )
 
                 _aiStatus.value = "Applying AI filters..."
@@ -365,25 +371,35 @@ class AiStateHolder @Inject constructor(
                     allSongs = allSongs,
                     minLength = minLength,
                     maxLength = maxLength,
-                    candidateSongs = candidatePool, type = AiSystemPromptType.DAILY_MIX
+                    candidateSongs = candidatePool,
+                    type = AiSystemPromptType.DAILY_MIX
                 )
 
                 result.onSuccess { genResult ->
                     val songs = genResult.songs
                     if (songs.isNotEmpty()) {
                         dailyMixStateHolder.setDailyMixSongs(songs)
+                        _aiStatus.value = "Success! Your Daily Mix is ready."
+                        _aiSuccess.value = true
                         toastEmitter?.invoke(context.getString(R.string.ai_daily_mix_updated))
+                        kotlinx.coroutines.delay(1480)
+                        dismissAiGeneratingOverlay()
                     } else {
-                        toastEmitter?.invoke(context.getString(R.string.ai_no_songs_for_mix))
+                        _aiStatus.value = null
+                        val msg = context.getString(R.string.ai_no_songs_for_mix)
+                        _aiError.value = msg
+                        toastEmitter?.invoke(msg)
                     }
                 }.onFailure { error ->
                     Timber.tag("AiPlaylist").e(error, "Daily Mix refinement failed")
                     val detail = extractAiErrorDetail(error)
+                    _aiStatus.value = null
                     _aiError.value = resolveAiErrorMessage(error)
                     toastEmitter?.invoke(context.getString(R.string.could_not_update, detail))
                 }
             } catch (e: Exception) {
                 Timber.tag("AiPlaylist").e(e, "Daily Mix refinement threw unhandled exception")
+                _aiStatus.value = null
                 _aiError.value = resolveAiErrorMessage(e)
                 toastEmitter?.invoke(context.getString(R.string.could_not_update, extractAiErrorDetail(e)))
             } finally {
