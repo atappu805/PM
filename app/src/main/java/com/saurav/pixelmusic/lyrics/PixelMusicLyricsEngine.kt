@@ -6,6 +6,8 @@ import com.saurav.pixelmusic.lyrics.providers.betterlyrics.BetterLyrics
 import com.saurav.pixelmusic.lyrics.providers.betterlyrics.TTMLParser
 import com.saurav.pixelmusic.lyrics.providers.directlyrics.Deezer
 import com.saurav.pixelmusic.lyrics.providers.directlyrics.LrcRed
+import com.saurav.pixelmusic.lyrics.providers.directlyrics.LyricFind
+import com.saurav.pixelmusic.lyrics.providers.directlyrics.Musixmatch
 import com.saurav.pixelmusic.lyrics.providers.directlyrics.NetEase
 import com.saurav.pixelmusic.lyrics.providers.directlyrics.QQMusic
 import com.saurav.pixelmusic.lyrics.providers.kugou.KuGou
@@ -64,6 +66,8 @@ object PixelMusicLyricsEngine {
         "LrcRed" -> "lrc.red"
         "SimpMusic" -> "SimpMusic"
         "LrcLib" -> "LRCLIB"
+        "Musixmatch" -> "Musixmatch"
+        "LyricFind" -> "LyricFind"
         "Deezer" -> "Deezer"
         "NetEase" -> "NetEase"
         "QQMusic" -> "QQ Music"
@@ -148,6 +152,8 @@ object PixelMusicLyricsEngine {
                         SimpMusicLyrics.getLyrics(vid, durationSec).getOrNull()
                     }
                     "LrcLib" -> LrcLib.getLyrics(title, artist, durationSec, album).getOrNull()
+                    "Musixmatch" -> Musixmatch.getLyrics(title, artist, durationSec, album).getOrNull()
+                    "LyricFind" -> LyricFind.getLyrics(title, artist, durationSec).getOrNull()
                     "Deezer" -> Deezer.getLyrics(title, artist, durationSec).getOrNull()
                     "NetEase" -> NetEase.getLyrics(title, artist, durationSec).getOrNull()
                     "QQMusic" -> QQMusic.getLyrics(title, artist, durationSec).getOrNull()

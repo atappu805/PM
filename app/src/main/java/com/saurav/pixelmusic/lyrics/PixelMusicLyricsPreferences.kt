@@ -79,6 +79,8 @@ object PixelMusicLyricsPreferences {
         "LrcRed",
         "SimpMusic",
         "LrcLib",
+        "Musixmatch",
+        "LyricFind",
         "Deezer",
         "NetEase",
         "QQMusic",
