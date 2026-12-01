@@ -135,8 +135,7 @@
     <string name="setcat_player_design_wave">Wave</string>
     <string name="setcat_player_design_pillars">Pillars</string>
     <string name="setcat_player_design_expressive">Expressive</string>
-    <string name="setcat_default_tab_label">Default Tab</string>
-    <string name="setcat_default_tab_desc">Choose which tab opens when PixelMusic starts</string>
+
     <string name="setcat_tab_home">Home</string>
     <string name="setcat_tab_explore">Explore</string>
     <string name="setcat_tab_library">Library</string>
