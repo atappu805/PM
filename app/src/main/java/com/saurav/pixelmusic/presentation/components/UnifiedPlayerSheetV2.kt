@@ -257,14 +257,14 @@ fun UnifiedPlayerSheetV2(
     val sheetAnimationSpec = remember {
         spring<Float>(
             dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = 200f,
+            stiffness = 340f,
             visibilityThreshold = 0.5f
         )
     }
     val sheetFractionAnimationSpec = remember {
         spring<Float>(
             dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = 200f,
+            stiffness = 340f,
             visibilityThreshold = 0.001f
         )
     }
@@ -594,8 +594,6 @@ fun UnifiedPlayerSheetV2(
             (infrequentPlayerState.currentSong?.title ?: "")
     }
 
-    val reusableOutlinePath = remember { Path() }
-
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -648,18 +646,12 @@ fun UnifiedPlayerSheetV2(
                                 scaleY = miniAppearScale
                                 alpha = miniReadyAlpha
                                 transformOrigin = TransformOrigin(0.5f, 1f)
+                                shape = dynamicPlayerShape
+                                clip = true
                             }
                             .drawBehind {
-                                val outline = dynamicPlayerShape.createOutline(size, layoutDirection, this)
-                                if (outline is Outline.Rounded) {
-                                    reusableOutlinePath.reset()
-                                    reusableOutlinePath.addRoundRect(outline.roundRect)
-                                    drawPath(reusableOutlinePath, color = playerAreaBackground)
-                                } else {
-                                    drawRect(color = playerAreaBackground)
-                                }
+                                drawRect(color = playerAreaBackground)
                             }
-                            .clip(dynamicPlayerShape)
                             .semantics {
                                 contentDescription = playerSheetSemanticsDescription
                             }

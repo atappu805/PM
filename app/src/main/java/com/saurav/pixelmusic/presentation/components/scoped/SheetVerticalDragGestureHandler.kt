@@ -70,7 +70,7 @@ internal class SheetVerticalDragGestureHandler(
         )
         dragSnapJob?.cancel()
         dragSnapJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            sheetMotionController.snapTo(
+            sheetMotionController.snapFromDrag(
                 translationYValue = dragFrame.translationY,
                 expansionFractionValue = dragFrame.expansionFraction
             )

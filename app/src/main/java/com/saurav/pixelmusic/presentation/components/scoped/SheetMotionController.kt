@@ -155,6 +155,19 @@ internal class SheetMotionController(
         }
     }
 
+    /**
+     * Lock-free snap for 60-120Hz vertical drag frames after [stop] has cancelled
+     * any running animations, avoiding MutatorMutex contention per touch event.
+     */
+    suspend fun snapFromDrag(translationYValue: Float, expansionFractionValue: Float) {
+        activeTargetExpanded = null
+        translationY.snapTo(translationYValue)
+        expansionFraction.snapTo(expansionFractionValue)
+        if (dockBounceFraction.value != 0f) {
+            dockBounceFraction.snapTo(0f)
+        }
+    }
+
     suspend fun snapCollapsed(collapsedY: Float) {
         snapTo(
             translationYValue = collapsedY,

@@ -106,12 +106,10 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .height(MiniPlayerHeight)
-                        .offset {
-                            if (playerContentExpansionFraction.value > 0.004f) IntOffset(0, 10000)
-                            else IntOffset.Zero
-                        }
                         .graphicsLayer {
-                            alpha = if (playerContentExpansionFraction.value > 0.004f) 0f else 1f
+                            val hidden = playerContentExpansionFraction.value > 0.004f
+                            translationY = if (hidden) 10000f else 0f
+                            alpha = if (hidden) 0f else 1f
                         }
                         .zIndex(miniPlayerZIndex)
                 ) {
@@ -152,12 +150,6 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         if (playerContentExpansionFraction.value >= 0.5f) 1f else 0f
                     }
                 }
-                val fullPlayerOffset by remember {
-                    derivedStateOf {
-                        if (playerContentExpansionFraction.value <= 0.004f) IntOffset(0, 10000)
-                        else IntOffset.Zero
-                    }
-                }
                 val fullPlayerRuntimePolicy = rememberFullPlayerRuntimePolicy(
                     currentSheetState = currentSheetContentState,
                     expansionFraction = playerContentExpansionFraction,
@@ -176,7 +168,11 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         .wrapContentHeight(align = Alignment.Top, unbounded = true)
                         .height(containerHeight)
                         .zIndex(fullPlayerZIndex)
-                        .offset { fullPlayerOffset }
+                        .graphicsLayer {
+                            val hidden = playerContentExpansionFraction.value <= 0.004f
+                            translationY = if (hidden) 10000f else 0f
+                            alpha = if (hidden) 0f else 1f
+                        }
                 ) {
                     val latestInfrequentPlayerState = rememberUpdatedState(infrequentPlayerState)
                     val latestIsFavorite = rememberUpdatedState(isFavorite)
