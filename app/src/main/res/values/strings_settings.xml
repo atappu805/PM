@@ -153,7 +153,6 @@
     <string name="lyrics_providers_prioritize_title">Prioritize my order</string>
     <string name="lyrics_providers_prioritize_desc">Pick your top provider over extra features like duets or word timing.</string>
     <string name="lyrics_providers_drag_cd">Drag to reorder</string>
-    <string name="action_done">Done</string>
     <string name="setcat_app_theme_label">App Theme</string>
     <string name="setcat_app_theme_desc">Switch between light, dark, or follow system appearance.</string>
     <string name="setcat_app_font_label">App Font</string>
