@@ -98,6 +98,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.ui.res.stringResource
+import com.saurav.pixelmusic.presentation.components.EditSongSheet
 import com.saurav.pixelmusic.presentation.components.SmoothModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -362,6 +365,7 @@ fun FullPlayerContent(
     }
 
     var showFetchLyricsDialog by remember { mutableStateOf(false) }
+    var showEditSongSheet by remember { mutableStateOf(false) }
     var showAodScreen by remember { mutableStateOf(false) }
     val aodMorphAnim = remember { Animatable(0f) }
     val aodSourceBounds = sharedAodSourceBounds ?: remember { AodSourceBounds() }
@@ -2003,7 +2007,7 @@ fun FullPlayerContent(
                                 ) {
                                     SongActionRow(
                                         painter = painterResource(R.drawable.rounded_playlist_add_24),
-                                        title = "Add to playlist",
+                                        title = stringResource(R.string.player_option_add_to_playlist),
                                         iconBgColor = LocalMaterialTheme.current.primaryContainer,
                                         iconTint = LocalMaterialTheme.current.onPrimaryContainer,
                                         onClick = {
@@ -2014,7 +2018,45 @@ fun FullPlayerContent(
                                     )
                                 }
 
-                                // Card 2: Share to Stories
+                                // Card 2: Song info & metadata editing
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = middleCardShape,
+                                    color = cardColor,
+                                    tonalElevation = 0.dp,
+                                    shadowElevation = 0.dp
+                                ) {
+                                    SongActionRow(
+                                        painter = rememberVectorPainter(Icons.Rounded.Edit),
+                                        title = stringResource(R.string.player_option_edit_song_info),
+                                        subtitle = stringResource(R.string.player_option_edit_song_info_desc),
+                                        iconBgColor = defaultIconBg,
+                                        iconTint = defaultIconTint,
+                                        trailingContent = {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(30.dp)
+                                                    .clip(CircleShape)
+                                                    .background(LocalMaterialTheme.current.surfaceContainerHigh),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                                    contentDescription = null,
+                                                    tint = LocalMaterialTheme.current.onSurfaceVariant,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        },
+                                        onClick = {
+                                            smoothDismiss {
+                                                showEditSongSheet = true
+                                            }
+                                        }
+                                    )
+                                }
+
+                                // Card 3: Share to Stories
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = middleCardShape,
@@ -2024,7 +2066,7 @@ fun FullPlayerContent(
                                 ) {
                                     SongActionRow(
                                         painter = rememberVectorPainter(Icons.Rounded.Share),
-                                        title = "Share to Stories",
+                                        title = stringResource(R.string.player_option_share_to_stories),
                                         iconBgColor = defaultIconBg,
                                         iconTint = defaultIconTint,
                                         onClick = {
@@ -2046,7 +2088,7 @@ fun FullPlayerContent(
                                 ) {
                                     SongActionRow(
                                         painter = painterResource(R.drawable.rounded_timer_24),
-                                        title = "Sleep timer",
+                                        title = stringResource(R.string.player_option_sleep_timer),
                                         iconBgColor = if (isSleepTimerActive) LocalMaterialTheme.current.primaryContainer else defaultIconBg,
                                         iconTint = if (isSleepTimerActive) LocalMaterialTheme.current.onPrimaryContainer else defaultIconTint,
                                         trailingContent = {
@@ -2098,8 +2140,8 @@ fun FullPlayerContent(
                                 ) {
                                     SongActionRow(
                                         painter = painterResource(R.drawable.rounded_graphic_eq_24),
-                                        title = "Equalizer",
-                                        subtitle = "Audio effects & tuning",
+                                        title = stringResource(R.string.player_option_equalizer),
+                                        subtitle = stringResource(R.string.player_option_equalizer_desc),
                                         iconBgColor = defaultIconBg,
                                         iconTint = defaultIconTint,
                                         trailingContent = {
@@ -2132,6 +2174,30 @@ fun FullPlayerContent(
             }
         }
     }
+
+    EditSongSheet(
+        visible = showEditSongSheet,
+        song = song,
+        onDismiss = { showEditSongSheet = false },
+        onSave = { title, artist, album, albumArtist, composer, genre, lyrics, trackNumber, discNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArt ->
+            playerViewModel.editSongMetadata(
+                song = song,
+                newTitle = title,
+                newArtist = artist,
+                newAlbum = album,
+                newAlbumArtist = albumArtist,
+                newComposer = composer,
+                newGenre = genre,
+                newLyrics = lyrics,
+                newTrackNumber = trackNumber,
+                newDiscNumber = discNumber,
+                newReplayGainTrackGainDb = replayGainTrackGainDb,
+                newReplayGainAlbumGainDb = replayGainAlbumGainDb,
+                coverArtUpdate = coverArt
+            )
+            showEditSongSheet = false
+        }
+    )
 }
 
 @SuppressLint("UnusedBoxWithConstraintsScope")

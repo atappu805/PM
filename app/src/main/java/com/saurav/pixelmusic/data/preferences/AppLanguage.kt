@@ -22,7 +22,9 @@ enum class AppLanguage(val tag: String, @StringRes val labelRes: Int) {
     JAPANESE("ja", R.string.setcat_language_japanese),
     PORTUGUESE("pt", R.string.setcat_language_portuguese),
     TURKISH("tr", R.string.setcat_language_turkish),
-    VIETNAMESE("vi", R.string.setcat_language_vietnamese);
+    VIETNAMESE("vi", R.string.setcat_language_vietnamese),
+    PERSIAN("fa", R.string.setcat_language_persian),
+    KURDISH("ku", R.string.setcat_language_kurdish);
 
     companion object {
         val supportedLanguageTags: Set<String> = values().map { it.tag }.toSet()

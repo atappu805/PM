@@ -63,7 +63,7 @@ android {
             listOf(
                 "en", "bn", "de", "es", "fr", "hi", "in",
                 "it", "ja", "ko", "nb", "pt", "ru", "tr", "vi",
-                "zh-rCN", "zh-rTW"
+                "fa", "ku", "zh-rCN", "zh-rTW"
             )
         )
     }

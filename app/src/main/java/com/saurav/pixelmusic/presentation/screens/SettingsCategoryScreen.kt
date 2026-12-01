@@ -506,20 +506,20 @@ fun SettingsCategoryScreen(
                                 val currentBgStyle = uiState.appBackgroundStyle
                                 val currentBgOpacity = uiState.appBackgroundOpacity
 
-                                SettingsSubsection(title = "App Background") {
+                                SettingsSubsection(title = stringResource(R.string.setcat_app_background)) {
                                     val bgOptions = buildMap {
-                                        put(com.saurav.pixelmusic.data.preferences.AppBackgroundStyle.DEFAULT.name, "Default (Solid Color)")
-                                        put(com.saurav.pixelmusic.data.preferences.AppBackgroundStyle.GRADIENT_BLUR.name, "Gradient Blur (Material You)")
-                                        put(com.saurav.pixelmusic.data.preferences.AppBackgroundStyle.MUSIC_NOTES.name, "Music Notes (Auto Dark/Light)")
+                                        put(com.saurav.pixelmusic.data.preferences.AppBackgroundStyle.DEFAULT.name, stringResource(R.string.setcat_bg_style_default))
+                                        put(com.saurav.pixelmusic.data.preferences.AppBackgroundStyle.GRADIENT_BLUR.name, stringResource(R.string.setcat_bg_style_gradient_blur))
+                                        put(com.saurav.pixelmusic.data.preferences.AppBackgroundStyle.MUSIC_NOTES.name, stringResource(R.string.setcat_bg_style_music_notes))
                                         if (AndroidVersionCompat.supportsHardwareBlur) {
-                                            put(com.saurav.pixelmusic.data.preferences.AppBackgroundStyle.LIVE_BLUR.name, "Live Blur (Now Playing Art)")
+                                            put(com.saurav.pixelmusic.data.preferences.AppBackgroundStyle.LIVE_BLUR.name, stringResource(R.string.setcat_bg_style_live_blur))
                                         }
-                                        put(com.saurav.pixelmusic.data.preferences.AppBackgroundStyle.CUSTOM.name, "Custom Image from Gallery")
+                                        put(com.saurav.pixelmusic.data.preferences.AppBackgroundStyle.CUSTOM.name, stringResource(R.string.setcat_bg_style_custom))
                                     }
                                     ThemeSelectorItem(
-                                        label = "Background Wallpaper",
+                                        label = stringResource(R.string.setcat_background_wallpaper_label),
                                         showBetaBadge = true,
-                                        description = "Choose a top-half ambient background for Home and Explore screens",
+                                        description = stringResource(R.string.setcat_background_wallpaper_desc),
                                         options = bgOptions,
                                         selectedKey = currentBgStyle.name,
                                         onSelectionChanged = { key ->
@@ -540,7 +540,7 @@ fun SettingsCategoryScreen(
                                         exit = shrinkVertically() + fadeOut()
                                     ) {
                                         SliderSettingsItem(
-                                            label = "Wallpaper Opacity",
+                                            label = stringResource(R.string.setcat_wallpaper_opacity),
                                             value = currentBgOpacity,
                                             valueRange = 0.1f..1.0f,
                                             steps = 0,
@@ -549,7 +549,7 @@ fun SettingsCategoryScreen(
                                         )
                                         if (AndroidVersionCompat.supportsHardwareBlur) {
                                             SliderSettingsItem(
-                                                label = "Wallpaper Blur",
+                                                label = stringResource(R.string.setcat_wallpaper_blur),
                                                 value = uiState.appBackgroundBlur,
                                                 valueRange = 0f..100f,
                                                 steps = 0,
@@ -603,14 +603,14 @@ fun SettingsCategoryScreen(
                                         put("ALBUM_ART", stringResource(R.string.setcat_color_palette_album_art))
                                         put("BLACK_AND_WHITE", stringResource(R.string.setcat_color_palette_bw))
                                         put("YELLOW", stringResource(R.string.setcat_color_palette_yellow))
-                                        put("PEACH", "Peach Coral")
-                                        put("SAGE", "Sage Mint")
-                                        put("OCEAN", "Ocean Blue")
-                                        put("LAVENDER", "Lavender")
-                                        put("ROSE", "Rose Quartz")
-                                        put("CRIMSON", "Crimson")
-                                        put("TEAL", "Deep Teal")
-                                        put("ESPRESSO", "Mocha")
+                                        put("PEACH", stringResource(R.string.setcat_color_palette_peach))
+                                        put("SAGE", stringResource(R.string.setcat_color_palette_sage))
+                                        put("OCEAN", stringResource(R.string.setcat_color_palette_ocean))
+                                        put("LAVENDER", stringResource(R.string.setcat_color_palette_lavender))
+                                        put("ROSE", stringResource(R.string.setcat_color_palette_rose))
+                                        put("CRIMSON", stringResource(R.string.setcat_color_palette_crimson))
+                                        put("TEAL", stringResource(R.string.setcat_color_palette_teal))
+                                        put("ESPRESSO", stringResource(R.string.setcat_color_palette_espresso))
                                     }
                                     ColorPaletteSelectorCard(
                                         selectedPalette = uiState.colorPalette,
@@ -652,16 +652,16 @@ fun SettingsCategoryScreen(
                                         }
                                     )
                                     ThemeSelectorItem(
-                                        label = "Player Design Style",
-                                        description = "Choose the layout and style of the Now Playing screen",
+                                        label = stringResource(R.string.setcat_player_design_style_label),
+                                        description = stringResource(R.string.setcat_player_design_style_desc),
                                         options = mapOf(
-                                            com.saurav.pixelmusic.data.preferences.PlayerDesignStyle.DEFAULT.name to "Default",
-                                            com.saurav.pixelmusic.data.preferences.PlayerDesignStyle.IMMERSIVE.name to "Immersive",
-                                            com.saurav.pixelmusic.data.preferences.PlayerDesignStyle.IMMERSIVE_EXTENDED.name to "Immersive Extended",
-                                            com.saurav.pixelmusic.data.preferences.PlayerDesignStyle.COMPLEX.name to "Complex",
-                                            com.saurav.pixelmusic.data.preferences.PlayerDesignStyle.WAVE.name to "Wave",
-                                            com.saurav.pixelmusic.data.preferences.PlayerDesignStyle.PILLARS.name to "Pillars",
-                                            com.saurav.pixelmusic.data.preferences.PlayerDesignStyle.EXPRESSIVE.name to "Expressive"
+                                            com.saurav.pixelmusic.data.preferences.PlayerDesignStyle.DEFAULT.name to stringResource(R.string.setcat_player_design_default),
+                                            com.saurav.pixelmusic.data.preferences.PlayerDesignStyle.IMMERSIVE.name to stringResource(R.string.setcat_player_design_immersive),
+                                            com.saurav.pixelmusic.data.preferences.PlayerDesignStyle.IMMERSIVE_EXTENDED.name to stringResource(R.string.setcat_player_design_immersive_extended),
+                                            com.saurav.pixelmusic.data.preferences.PlayerDesignStyle.COMPLEX.name to stringResource(R.string.setcat_player_design_complex),
+                                            com.saurav.pixelmusic.data.preferences.PlayerDesignStyle.WAVE.name to stringResource(R.string.setcat_player_design_wave),
+                                            com.saurav.pixelmusic.data.preferences.PlayerDesignStyle.PILLARS.name to stringResource(R.string.setcat_player_design_pillars),
+                                            com.saurav.pixelmusic.data.preferences.PlayerDesignStyle.EXPRESSIVE.name to stringResource(R.string.setcat_player_design_expressive)
                                         ),
                                         selectedKey = playerDesignStyle.name,
                                         onSelectionChanged = { key ->
@@ -712,13 +712,13 @@ fun SettingsCategoryScreen(
                                         else -> R.drawable.rounded_home_24
                                     }
                                     ThemeSelectorItem(
-                                        label = "Default Tab",
-                                        description = "Choose which tab opens when PixelMusic starts",
+                                        label = stringResource(R.string.setcat_default_tab_label),
+                                        description = stringResource(R.string.setcat_default_tab_desc),
                                         options = linkedMapOf(
-                                            LaunchTab.HOME to "Home",
-                                            LaunchTab.EXPLORE to "Explore",
-                                            LaunchTab.LIBRARY to "Library",
-                                            LaunchTab.SEARCH to "Search"
+                                            LaunchTab.HOME to stringResource(R.string.setcat_tab_home),
+                                            LaunchTab.EXPLORE to stringResource(R.string.setcat_tab_explore),
+                                            LaunchTab.LIBRARY to stringResource(R.string.setcat_tab_library),
+                                            LaunchTab.SEARCH to stringResource(R.string.setcat_tab_search)
                                         ),
                                         selectedKey = when (uiState.launchTab) {
                                             LaunchTab.EXPLORE, LaunchTab.LIBRARY, LaunchTab.SEARCH -> uiState.launchTab

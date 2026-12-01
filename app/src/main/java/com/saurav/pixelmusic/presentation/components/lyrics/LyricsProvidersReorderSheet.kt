@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -141,7 +142,7 @@ fun LyricsProvidersReorderSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Lyrics Providers",
+                        text = stringResource(R.string.lyrics_providers_title),
                         style = MaterialTheme.typography.headlineSmall,
                         fontFamily = GoogleSansRounded,
                         fontWeight = FontWeight.Bold,
@@ -149,7 +150,7 @@ fun LyricsProvidersReorderSheet(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Drag to reorder priority from top to bottom.",
+                        text = stringResource(R.string.lyrics_providers_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -167,7 +168,7 @@ fun LyricsProvidersReorderSheet(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.outline_restart_alt_24),
-                        contentDescription = "Reset default order",
+                        contentDescription = stringResource(R.string.lyrics_providers_reset_cd),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -186,14 +187,14 @@ fun LyricsProvidersReorderSheet(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Prioritize my order",
+                            text = stringResource(R.string.lyrics_providers_prioritize_title),
                             style = MaterialTheme.typography.bodyLarge,
                             fontFamily = GoogleSansRounded,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "Pick your top provider over extra features like duets or word timing.",
+                            text = stringResource(R.string.lyrics_providers_prioritize_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -246,7 +247,7 @@ fun LyricsProvidersReorderSheet(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.rounded_drag_indicator_24),
-                                    contentDescription = "Drag to reorder",
+                                    contentDescription = stringResource(R.string.lyrics_providers_drag_cd),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.draggableHandle(),
                                 )
@@ -300,7 +301,7 @@ fun LyricsProvidersReorderSheet(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Done",
+                    text = stringResource(R.string.action_done),
                     fontFamily = GoogleSansRounded,
                     fontWeight = FontWeight.SemiBold,
                 )
